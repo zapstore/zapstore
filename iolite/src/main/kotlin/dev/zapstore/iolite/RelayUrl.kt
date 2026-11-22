@@ -47,11 +47,15 @@ fun String.httpOriginToRelayUrl(): RelayUrl {
 fun RelayUrl.originHttpUrl(): String =
     url.replaceFirst("wss://", "https://").replaceFirst("ws://", "http://")
 
-/** `GET /v1/bundle` on the relay origin. [client] is the Zapstore version sent as `v`. */
-fun RelayUrl.bundleUrl(from: Long, client: String = ""): String {
-    val base = origin() + "/v1/bundle?from=$from"
-    if (client.isEmpty()) return base
-    return base + "&v=" + URLEncoder.encode(client, "UTF-8")
+/**
+ * `GET /v1/bundle` on the relay origin. [client] is the Zapstore version sent as `v`, and [active] is
+ * `d`, `dw`, `dm` or `dwm`, sent as `t` on the first open of a day. Empty omits either.
+ */
+fun RelayUrl.bundleUrl(from: Long, client: String = "", active: String = ""): String {
+    var url = origin() + "/v1/bundle?from=$from"
+    if (client.isNotEmpty()) url += "&v=" + URLEncoder.encode(client, "UTF-8")
+    if (active.isNotEmpty()) url += "&t=" + URLEncoder.encode(active, "UTF-8")
+    return url
 }
 
 /** True when the host is a Tor onion service. */

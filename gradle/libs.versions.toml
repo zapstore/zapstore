@@ -10,6 +10,7 @@ activity = "1.13.0"
 lifecycle = "2.11.0"
 navigation = "2.9.8"
 androidx-test = "1.7.0"
+uiautomator = "2.3.0"
 junit = "4.13.2"
 secp256k1 = "0.23.0"
 zstd = "1.5.7-4"
@@ -59,6 +60,7 @@ security-crypto = { module = "androidx.security:security-crypto", version.ref = 
 work-runtime = { module = "androidx.work:work-runtime-ktx", version.ref = "work" }
 androidx-test-runner = { module = "androidx.test:runner", version.ref = "androidx-test" }
 androidx-test-junit = { module = "androidx.test.ext:junit", version = "1.3.0" }
+androidx-test-uiautomator = { module = "androidx.test.uiautomator:uiautomator", version.ref = "uiautomator" }
 
 [plugins]
 android-library = { id = "com.android.library", version.ref = "agp" }

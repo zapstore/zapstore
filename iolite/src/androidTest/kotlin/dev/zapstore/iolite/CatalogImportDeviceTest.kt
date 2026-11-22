@@ -12,9 +12,12 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * A full catalog import under ART's real heap limit and the bundled SQLite. Copy an epoch 0 bundle into
- * the test app first:
- * `adb shell 'run-as dev.zapstore.iolite.test sh -c "cat > files/catalog-bundle.tar.zst"' < tests/fixtures/data/bundles/0-15.tar.zst`.
+ * A full catalog import under ART's real heap limit and the bundled SQLite. It needs an epoch 0 bundle,
+ * the whole catalog, and none is checked in: `infra/fixtures/data/bundles` holds only the incremental
+ * bundles `make pull-data` copies, and `infra/fixtures/bundle-0-2.tar.zst` (`make fixtures` in `relay`)
+ * is a 1 KB smoke bundle. Download the real one and copy it into the test app first:
+ * `curl -o /tmp/catalog.tar.zst 'https://relay.zapstore.dev/v1/bundle?from=0'`, then
+ * `adb shell 'run-as dev.zapstore.iolite.test sh -c "cat > files/catalog-bundle.tar.zst"' < /tmp/catalog.tar.zst`.
  * Skipped when it is not there.
  */
 @RunWith(AndroidJUnit4::class)

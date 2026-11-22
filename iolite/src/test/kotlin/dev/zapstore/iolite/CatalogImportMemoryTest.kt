@@ -16,7 +16,7 @@ import org.junit.Assume.assumeTrue
 import org.junit.Test
 
 /**
- * Peak live heap of a full production import: the newest epoch 0 bundle in `tests/fixtures/data/bundles`
+ * Peak live heap of a full production import: the newest epoch 0 bundle in `infra/fixtures/data/bundles`
  * (`make pull-data` in `infra`). Skipped when that archive is not unpacked. `-Piolite.testMaxHeap=64m`
  * also caps the whole test JVM, so a regression fails with `OutOfMemoryError` as the phone would.
  */
@@ -163,7 +163,7 @@ class CatalogImportMemoryTest {
         fun productionBundle(): File? {
             var dir: File? = File(System.getProperty("user.dir") ?: return null).canonicalFile
             repeat(6) {
-                val bundles = dir?.let { File(it, "tests/fixtures/data/bundles") }
+                val bundles = dir?.let { File(it, "infra/fixtures/data/bundles") }
                 if (bundles?.isDirectory == true) {
                     return bundles.listFiles { file -> file.name.matches(Regex("0-\\d+\\.tar\\.zst")) }
                         ?.maxByOrNull { it.name.removePrefix("0-").substringBefore('.').toInt() }

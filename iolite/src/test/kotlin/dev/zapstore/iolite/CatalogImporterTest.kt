@@ -534,6 +534,76 @@ class CatalogImporterTest {
     }
 
     @Test
+    fun activeMarkerGoesToRelaysUntilOneAnswers() = runBlocking {
+        val dir = File("build/tmp/iolite-active-${System.nanoTime()}").apply { mkdirs() }
+        val scope = CoroutineScope(SupervisorJob())
+        val requested = mutableListOf<String>()
+        val http = HttpTransport { url, _ ->
+            requested += url
+            when {
+                url.startsWith("http://127.0.0.1:3334/") -> throw java.io.IOException("connection refused")
+                url.startsWith("https://relay.example.com/") -> HttpResponse(503, emptyMap(), null)
+                else -> HttpResponse(304, emptyMap(), null)
+            }
+        }
+        val iolite = Iolite.createForTesting(
+            databasePath = File(dir, "iolite.db").absolutePath,
+            parentScope = scope,
+            http = http,
+            openConnection = ::JdbcSqliteConnection,
+        )
+        iolite.importCatalogUpdate(1, golden("bundle-0-1.tar.zst"), localRelay)
+        var answers = 0
+        val result = runCatching {
+            iolite.syncCatalog(
+                endpoint = "wss://relay.example.com".normalizeRelayUrl(),
+                active = "dwm",
+                onResponse = { answers++ },
+            )
+        }
+        assertTrue(result.isFailure)
+        // A transport error is not an answer, so the next relay is told too.
+        assertEquals(
+            listOf("http://127.0.0.1:3334/v1/bundle?from=1&t=dwm", "https://relay.example.com/v1/bundle?from=1&t=dwm"),
+            requested,
+        )
+        assertEquals(1, answers)
+        iolite.close()
+        scope.coroutineContext.job.cancel()
+    }
+
+    @Test
+    fun activeMarkerIsDroppedAfterTheFirstAnswer() = runBlocking {
+        val dir = File("build/tmp/iolite-active-after-${System.nanoTime()}").apply { mkdirs() }
+        val scope = CoroutineScope(SupervisorJob())
+        val requested = mutableListOf<String>()
+        var failing = false
+        val http = HttpTransport { url, _ ->
+            requested += url
+            if (failing && url.startsWith("https://relay.zapstore.dev/")) HttpResponse(500, emptyMap(), null) else HttpResponse(304, emptyMap(), null)
+        }
+        val iolite = Iolite.createForTesting(
+            databasePath = File(dir, "iolite.db").absolutePath,
+            parentScope = scope,
+            http = http,
+            openConnection = ::JdbcSqliteConnection,
+        )
+        val bundle = withCatalogRelays(golden("bundle-0-1.tar.zst"), listOf("wss://relay.zapstore.dev"))
+        iolite.syncCatalog(catalogId = 1, bundled = CatalogBundle.of(bundle), endpoint = "wss://relay.example.org".normalizeRelayUrl())
+        requested.clear()
+        failing = true
+        var answers = 0
+        iolite.syncCatalog(endpoint = "wss://relay.example.com".normalizeRelayUrl(), active = "d", onResponse = { answers++ })
+        assertEquals(
+            listOf("https://relay.zapstore.dev/v1/bundle?from=1&t=d", "https://relay.example.com/v1/bundle?from=1"),
+            requested,
+        )
+        assertEquals(1, answers)
+        iolite.close()
+        scope.coroutineContext.job.cancel()
+    }
+
+    @Test
     fun badProofDoesNotRejectTheBundle() {
         withStore { store, importer ->
             store.insertFixtureCatalog()
@@ -1199,19 +1269,19 @@ class CatalogImporterTest {
         /** A generated bundle, such as `bundle-0-1.tar.zst`, for other tests that need real catalog bytes. */
         internal fun goldenBundle(name: String): ByteArray = File(clientFixturesDir, name).readBytes()
 
-        /** Same files the webapp imports: tests/fixtures/bundle-<from>-<to>.tar.zst. */
+        /** Same files the webapp imports: infra/fixtures/bundle-<from>-<to>.tar.zst. */
         private fun writeClientFixtures(): File {
             val start = System.getProperty("user.dir") ?: error("user.dir is unset")
             var dir = File(start).canonicalFile
             repeat(6) {
-                if (File(dir, "tests/go.mod").isFile) {
-                    val proc = ProcessBuilder("go", "run", ".", "bundles")
-                        .directory(File(dir, "tests"))
+                if (File(dir, "relay/go.mod").isFile) {
+                    val proc = ProcessBuilder("go", "run", "./cmd", "fixtures")
+                        .directory(File(dir, "relay"))
                         .redirectErrorStream(true)
                         .start()
                     val log = proc.inputStream.bufferedReader().readText()
-                    check(proc.waitFor() == 0) { "bundles exited ${proc.exitValue()}\n$log" }
-                    return File(dir, "tests/fixtures")
+                    check(proc.waitFor() == 0) { "fixtures exited ${proc.exitValue()}\n$log" }
+                    return File(dir, "infra/fixtures")
                 }
                 dir = dir.parentFile ?: return@repeat
             }

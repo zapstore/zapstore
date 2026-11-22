@@ -58,6 +58,16 @@ class DeviceStateTest {
     }
 
     @Test
+    fun usageCountDefaultsOnAndRoundTrips() {
+        assertTrue(DeviceState().usageCount)
+        assertTrue(DeviceState.fromJson(JSONObject("""{"backgroundAutoUpdatesEnabled": true}""")).usageCount)
+        val off = DeviceState(usageCount = false)
+        assertFalse(off.toJson().getBoolean("usageCount"))
+        assertEquals(off, DeviceState.fromJson(JSONObject(off.toJson().toString())))
+        assertFalse(DeviceState.fromJson(JSONObject("""{"networkMode": "tor"}"""), off).usageCount)
+    }
+
+    @Test
     fun socialDefaultsOnAndRoundTrips() {
         assertTrue(DeviceState().social)
         assertTrue(DeviceState.fromJson(JSONObject("""{"backgroundAutoUpdatesEnabled": true}""")).social)

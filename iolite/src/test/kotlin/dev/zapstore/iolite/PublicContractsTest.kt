@@ -65,6 +65,10 @@ class PublicContractsTest {
             "http://127.0.0.1:3334/v1/bundle?from=7",
             "ws://127.0.0.1:3334".normalizeRelayUrl().bundleUrl(7),
         )
+        assertEquals(
+            "https://relay.example.com/v1/bundle?from=3&v=2.0.6&t=dw",
+            "wss://relay.example.com".normalizeRelayUrl().bundleUrl(3, "2.0.6", "dw"),
+        )
     }
 
     @Test

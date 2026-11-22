@@ -151,9 +151,9 @@ private fun fixtureFile(): File {
     val start = System.getProperty("user.dir") ?: error("user.dir is unset")
     var dir = File(start).canonicalFile
     repeat(8) {
-        val file = File(dir, "tests/fixtures/search.json")
+        val file = File(dir, "infra/fixtures/search.json")
         if (file.isFile) return file
         dir = dir.parentFile ?: return@repeat
     }
-    error("tests/fixtures/search.json not found from ${System.getProperty("user.dir")}")
+    error("infra/fixtures/search.json not found from ${System.getProperty("user.dir")}")
 }

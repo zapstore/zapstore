@@ -313,8 +313,10 @@ class Iolite private constructor(
      * relays. [endpoint] is stored only when that event is absent and the catalog has no relays.
      * Otherwise each stored relay is tried in turn, then [endpoint], so one dead or mistyped address in
      * the catalog's kind 10067 cannot cut the phone off. [useOnion] tries stored Tor endpoints first.
-     * [client] is the Zapstore version sent as the `v` query. Empty omits it. [progress] hears the
-     * download and then the import.
+     * [client] is the Zapstore version sent as the `v` query, and [active] is `d`, `dw`, `dm` or `dwm`, sent
+     * as `t`. Empty omits either. [active] goes to the relays in turn until one answers with any HTTP
+     * status, and [onResponse] hears the first answer, so a relay that counted the request is not asked again
+     * and a transport error before any answer is. [progress] hears the download and then the import.
      */
     fun syncCatalog(
         catalogId: Long = defaultCatalog().id,
@@ -323,21 +325,31 @@ class Iolite private constructor(
         bundled: CatalogBundle? = null,
         endpoint: RelayUrl? = null,
         client: String = "",
+        active: String = "",
+        onResponse: () -> Unit = {},
         progress: CatalogProgress = CatalogProgress.NONE,
     ): CatalogSyncResult {
         checkOpen()
         val httpClient = transport ?: throw IllegalStateException("HTTP transport is required for catalog sync")
         val seeded = bundled?.let { importBundledSnapshot(catalogId, it, endpoint, progress) }
+        var answered = false
+        val answer = {
+            if (!answered) {
+                answered = true
+                onResponse()
+            }
+        }
         val catalog = store.catalog(catalogId)
         if (catalog == null || catalog.relays.isEmpty()) {
             val relay = endpoint ?: throw CatalogImportException("catalog relay is missing")
-            return fetchCatalogUpdate(catalogId, httpClient, relay.bundleUrl(0, client), seeded = null, endpoint = relay, progress = progress)
+            return fetchCatalogUpdate(catalogId, httpClient, relay.bundleUrl(0, client, active), seeded = null, endpoint = relay, onResponse = answer, progress = progress)
         }
         val candidates = (catalog.syncRelays(useOnion) + listOfNotNull(endpoint)).distinct()
         val failures = mutableListOf<Exception>()
         for (relay in candidates) {
             try {
-                val result = fetchCatalogUpdate(catalogId, httpClient, relay.bundleUrl(catalog.epoch, client), seeded = seeded, endpoint = null, progress = progress)
+                val url = relay.bundleUrl(catalog.epoch, client, if (answered) "" else active)
+                val result = fetchCatalogUpdate(catalogId, httpClient, url, seeded = seeded, endpoint = null, onResponse = answer, progress = progress)
                 val epochs = result.imported?.takeIf { it !== seeded }?.let { "epoch ${it.from} to ${it.to}" }
                     ?: "epoch ${catalog.epoch} unchanged"
                 config.log.log("catalog $catalogId $epochs from ${relay.url}${if (failures.isEmpty()) "" else " after ${failures.size} failed"}", null)
@@ -362,9 +374,11 @@ class Iolite private constructor(
         url: String,
         seeded: CatalogImportResult?,
         endpoint: RelayUrl?,
+        onResponse: () -> Unit,
         progress: CatalogProgress = CatalogProgress.NONE,
     ): CatalogSyncResult = withDownload { file ->
         val response = transport.download(url, emptyMap(), file, config.maxCompressedBytes, progress::downloading)
+        onResponse()
         val body = response.body
         val bytes = if (response.status == 200) file.length() else (body?.size ?: 0).toLong()
         when (response.status) {

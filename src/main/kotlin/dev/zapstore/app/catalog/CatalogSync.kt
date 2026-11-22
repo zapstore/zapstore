@@ -10,7 +10,6 @@ import dev.zapstore.iolite.CatalogProgress
 import dev.zapstore.iolite.CatalogRecord
 import dev.zapstore.iolite.CatalogReference
 import dev.zapstore.iolite.CatalogSyncResult
-import dev.zapstore.iolite.Iolite
 import dev.zapstore.iolite.toNpub
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -38,6 +37,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import java.util.concurrent.atomic.AtomicBoolean
 
 /** Where a running sync is. Idle outside a sync, and while it works on something with no progress to show. */
 enum class SyncPhase {
@@ -75,7 +75,7 @@ data class SyncStatus(
  * Updates are not a snapshot: they recompute whenever listings or the installed-package list change.
  */
 class CatalogSync(
-    private val iolite: Iolite,
+    private val backend: CatalogBackend,
     private val scope: CoroutineScope,
     /** App ids whose updates the user ignores; they stay installed but never count as updates. */
     private val ignored: Flow<List<String>> = flowOf(emptyList()),
@@ -96,14 +96,23 @@ class CatalogSync(
     private val abortTransfers: () -> Unit = {},
     /** Whether the phone is still on the APK's snapshot, kept across launches. See [SyncStatus.catchingUp]. */
     private val catchUpMark: CatchUpMark = CatchUpMark.InMemory(),
+    /** What Zapstore's catalog is told when Zapstore opens, so its relay can count daily, weekly and monthly users. */
+    private val activeDays: ActiveDays = ActiveDays(),
+    /** Whether the user lets Zapstore's catalog count this phone. Off, no open is reported and none skips the cooldown. */
+    private val countsUsage: () -> Boolean = { true },
     private val now: () -> Long = System::currentTimeMillis,
 ) {
     private val mutex = Mutex()
     /** A sync stopped at [remoteAllowed], so [resumeIfHeld] has something to resume. */
     @Volatile private var heldBack = false
+    /** Zapstore opened since the last sync that took it. The next sync to run reports the open, even a worker's. */
+    private val pendingOpened = AtomicBoolean(false)
     private val _status = MutableStateFlow(SyncStatus(catchingUp = catchUpMark.pending))
     private var requested: Job? = null
     val status: StateFlow<SyncStatus> = _status.asStateFlow()
+
+    /** The sync [request] last started, which a test waits on. */
+    internal val requestedSync: Job? @Synchronized get() = requested
 
     /** Hands a download's and an import's progress to [status]. */
     private val progress = object : CatalogProgress {
@@ -126,7 +135,7 @@ class CatalogSync(
     @OptIn(ExperimentalCoroutinesApi::class)
     val updates: Flow<List<AvailableUpdate>> =
         installed.flatMapLatest { packages ->
-            combine(iolite.observeApps(AppFilter(appIds = packages.map(InstalledApp::packageId))), ignored) { apps, skip ->
+            combine(backend.observeApps(AppFilter(appIds = packages.map(InstalledApp::packageId))), ignored) { apps, skip ->
                 val ignoredIds = skip.toSet()
                 availableUpdates(packages, apps).filter { it.app.appId !in ignoredIds }
             }
@@ -150,13 +159,34 @@ class CatalogSync(
     /**
      * Starts a sync on the process scope, so leaving a screen never cancels it. Without [force], a sync
      * that succeeded within [AUTO_SYNC_COOLDOWN_MS] is enough. A request while one is running joins it.
+     * [opened] marks Zapstore coming to the foreground: the first one each day syncs inside the cooldown
+     * too, so Zapstore's catalog hears about that day. See [ActiveDays].
      */
     @Synchronized
-    fun request(force: Boolean = false) {
-        if (requested?.isActive == true) return
-        val last = _status.value.lastSyncedAtMillis
-        if (!force && last != null && now() - last < AUTO_SYNC_COOLDOWN_MS) return
-        requested = scope.launch { sync() }
+    fun request(opened: Boolean = false, force: Boolean = false) {
+        if (requested?.isActive == true) {
+            if (opened) pendingOpened.set(true)
+            return
+        }
+        requested = scope.launch {
+            if (!force && insideCooldown(opened)) return@launch
+            if (opened) pendingOpened.set(true)
+            sync()
+        }
+    }
+
+    private suspend fun insideCooldown(opened: Boolean): Boolean {
+        val last = _status.value.lastSyncedAtMillis ?: return false
+        if (now() - last >= AUTO_SYNC_COOLDOWN_MS) return false
+        return !(opened && withContext(Dispatchers.IO) { reportDue() })
+    }
+
+    /** Counting is on and Zapstore's catalog has been neither told nor tried today. Reads the database and preferences. */
+    private fun reportDue(): Boolean {
+        if (!countsUsage()) return false
+        val key = defaultCatalogKey() ?: return false
+        val catalog = backend.catalogs().firstOrNull { it.manifestPubkey == key } ?: return false
+        return activeDays.due(catalog.id, now())
     }
 
     /**
@@ -199,7 +229,7 @@ class CatalogSync(
      * imported into. A snapshot signed by anything but [pinnedKey] is not used.
      */
     private val snapshotKey: String? by lazy {
-        val signer = bundledSnapshot?.let(iolite::bundleSigner) ?: return@lazy null
+        val signer = bundledSnapshot?.let(backend::bundleSigner) ?: return@lazy null
         if (pinnedKey != null && signer != pinnedKey) {
             AppLog.e(TAG, "bundled catalog is signed by $signer, not $pinnedKey; ignoring it")
             return@lazy null
@@ -213,7 +243,7 @@ class CatalogSync(
      * known. It does not change with the user's list, so it names Zapstore even after the user removes it.
      */
     fun defaultCatalogKey(): String? =
-        pinnedKey ?: snapshotKey ?: iolite.allCatalogs().firstOrNull { AppConfig.catalogRelay in it.relays }?.manifestPubkey
+        pinnedKey ?: snapshotKey ?: backend.allCatalogs().firstOrNull { AppConfig.catalogRelay in it.relays }?.manifestPubkey
 
     /** What one pass over the user's catalogs pulled. */
     private class Pass(var bytes: Long = 0, var changed: Boolean = false, val errors: MutableList<String> = mutableListOf())
@@ -224,11 +254,13 @@ class CatalogSync(
      */
     suspend fun sync() {
         mutex.withLock {
+            val opened = pendingOpened.getAndSet(false)
             _status.update { it.copy(syncing = true, phase = SyncPhase.Idle, error = null) }
             try {
-                runPass()
+                runPass(opened)
             } catch (cancelled: CancellationException) {
                 // A restart or a network change cut this pass short. The pass that replaces it reports.
+                if (opened) pendingOpened.set(true)
                 _status.update { it.copy(syncing = false, phase = SyncPhase.Idle) }
                 throw cancelled
             } catch (failure: Throwable) {
@@ -241,7 +273,7 @@ class CatalogSync(
         }
     }
 
-    private suspend fun runPass() {
+    private suspend fun runPass(opened: Boolean) {
         // The snapshot in the APK needs no network, so it comes first and does not wait for a connection choice.
         withContext(Dispatchers.IO) { importSnapshot() }
         if (!remoteAllowed()) {
@@ -262,11 +294,11 @@ class CatalogSync(
         val failure = runCatching {
             withContext(Dispatchers.IO) {
                 val started = SystemClock.elapsedRealtime()
-                syncAll(pass)
+                syncAll(pass, opened)
                 elapsedMs = SystemClock.elapsedRealtime() - started
                 AppLog.i(
                     TAG,
-                    "catalog sync ${elapsedMs}ms changed=${pass.changed} bytes=${pass.bytes} catalogs=${iolite.catalogs().size} apps=${iolite.appCount()}",
+                    "catalog sync ${elapsedMs}ms changed=${pass.changed} bytes=${pass.bytes} catalogs=${backend.catalogs().size} apps=${backend.appCount()}",
                 )
             }
         }.exceptionOrNull()
@@ -305,10 +337,10 @@ class CatalogSync(
         if (catchUpMark.skipBundled) return
         val key = snapshotKey ?: return
         try {
-            if (iolite.needsDefaultCatalog()) iolite.seedDefaultCatalog(key, AppConfig.catalogRelay)
-            val catalog = iolite.catalogs().firstOrNull { it.manifestPubkey == key } ?: return
+            if (backend.needsDefaultCatalog()) backend.seedDefaultCatalog(key, AppConfig.catalogRelay)
+            val catalog = backend.catalogs().firstOrNull { it.manifestPubkey == key } ?: return
             // Imported only into a catalog with no data. From then until a sync succeeds, the phone is a build date behind.
-            if (iolite.importBundledSnapshot(catalog.id, snapshot, AppConfig.catalogRelay, progress) != null) {
+            if (backend.importBundledSnapshot(catalog.id, snapshot, AppConfig.catalogRelay, progress) != null) {
                 catchUpMark.pending = true
                 _status.update { it.copy(catchingUp = true) }
             }
@@ -319,11 +351,11 @@ class CatalogSync(
         }
     }
 
-    private suspend fun syncAll(pass: Pass) {
-        if (iolite.needsDefaultCatalog()) seedDefault(pass)
-        for (catalog in iolite.catalogs()) {
+    private suspend fun syncAll(pass: Pass, opened: Boolean) {
+        if (backend.needsDefaultCatalog()) seedDefault(pass, opened)
+        for (catalog in backend.catalogs()) {
             try {
-                record(pass, syncOne(catalog))
+                record(pass, syncOne(catalog, opened))
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (failure: Exception) {
@@ -341,20 +373,24 @@ class CatalogSync(
      * and synced from the build-time relay like any catalog. With neither, the build-time relay's first
      * bundle names the key.
      */
-    private fun seedDefault(pass: Pass) {
-        snapshotKey?.let { key -> if (iolite.seedDefaultCatalog(key, AppConfig.catalogRelay) != null) return }
+    private fun seedDefault(pass: Pass, opened: Boolean) {
+        snapshotKey?.let { key -> if (backend.seedDefaultCatalog(key, AppConfig.catalogRelay) != null) return }
         pinnedKey?.let { key ->
-            iolite.seedDefaultCatalog(key, AppConfig.catalogRelay)
+            backend.seedDefaultCatalog(key, AppConfig.catalogRelay)
             return
         }
         try {
+            val at = now()
+            val active = if (opened) offerActive(1L, at) else ""
             record(
                 pass,
-                iolite.syncCatalog(
+                backend.syncCatalog(
                     catalogId = 1L,
                     useOnion = useOnion(),
                     endpoint = AppConfig.catalogRelay,
                     client = BuildConfig.VERSION_NAME,
+                    active = active,
+                    onResponse = { if (active.isNotEmpty()) activeDays.sent(1L, at) },
                     progress = progress,
                 ),
             )
@@ -364,18 +400,32 @@ class CatalogSync(
         }
     }
 
-    private suspend fun syncOne(listed: CatalogRecord): CatalogSyncResult {
-        val catalog = iolite.ensureCatalogRelays(listed)
+    private suspend fun syncOne(listed: CatalogRecord, opened: Boolean): CatalogSyncResult {
+        val catalog = backend.ensureCatalogRelays(listed)
         val key = catalog.manifestPubkey
         val isDefault = key != null && key == (pinnedKey ?: snapshotKey)
         // The snapshot was imported by importSnapshot, before the network was allowed.
-        return iolite.syncCatalog(
+        val at = now()
+        // Only Zapstore's own catalog hears about an open; a catalog the user added never does.
+        val active = if (opened && key != null && key == defaultCatalogKey()) offerActive(catalog.id, at) else ""
+        return backend.syncCatalog(
             catalogId = catalog.id,
             useOnion = useOnion(),
             endpoint = if (isDefault) AppConfig.catalogRelay else null,
             client = BuildConfig.VERSION_NAME,
+            active = active,
+            // The relay counts a request when it arrives, so any answer is told, even if the import then fails.
+            onResponse = { if (active.isNotEmpty()) activeDays.sent(catalog.id, at) },
             progress = progress,
         )
+    }
+
+    /** The `t` for an open's sync of Zapstore's catalog [catalogId], empty when counting is off or today is told. Records the attempt. */
+    private fun offerActive(catalogId: Long, at: Long): String {
+        if (!countsUsage()) return ""
+        val label = activeDays.label(catalogId, at)
+        if (label.isNotEmpty()) activeDays.attempt(catalogId, at)
+        return label
     }
 
     private fun record(pass: Pass, pulled: CatalogSyncResult) {
@@ -396,7 +446,7 @@ class CatalogSync(
      * Zapstore catalog's kind 10067 is served there.
      */
     suspend fun addCatalog(reference: CatalogReference): CatalogRecord {
-        val catalog = iolite.addCatalog(
+        val catalog = backend.addCatalog(
             reference.pubkey,
             reference.hints + AppConfig.catalogRelay,
             client = BuildConfig.VERSION_NAME,
@@ -409,8 +459,8 @@ class CatalogSync(
     /** Removes the catalog and what was downloaded from it. The last one stays: an app with no catalog has nothing to show. */
     suspend fun removeCatalog(id: Long) {
         mutex.withLock {
-            if (iolite.catalogs().size <= 1) return
-            withContext(Dispatchers.IO) { iolite.removeCatalog(id) }
+            if (backend.catalogs().size <= 1) return
+            withContext(Dispatchers.IO) { if (backend.removeCatalog(id)) activeDays.forget(id) }
         }
         refreshInstalledApps()
     }
@@ -432,7 +482,7 @@ class CatalogSync(
     private suspend fun wipeNow() {
         val cleared = mutex.withLock {
             _status.update { it.copy(syncing = true, error = null) }
-            val result = runCatching { withContext(Dispatchers.IO) { iolite.wipeLocalData() } }
+            val result = runCatching { withContext(Dispatchers.IO) { backend.wipeLocalData() } }
             result.exceptionOrNull()?.let { AppLog.e(TAG, "clear local storage failed", it) }
                 ?: AppLog.i(TAG, "local storage cleared; resyncing without the bundled snapshot")
             if (result.isSuccess) {

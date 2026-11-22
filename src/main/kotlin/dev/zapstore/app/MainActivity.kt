@@ -533,6 +533,7 @@ class MainActivity : ComponentActivity() {
                     onAnyNetworkChange = settingsModel::setAnyNetwork,
                     onOpenDiagnostics = { navController.navigate(Routes.DIAGNOSTICS) },
                     onBugReportsChange = settingsModel::setBugReports,
+                    onUsageCountChange = settingsModel::setUsageCount,
                     onSocialChange = settingsModel::setSocial,
                     onBackUpKey = settingsModel::backUpKey,
                     onRestoreFromSigner = settingsModel::restoreFromSigner,

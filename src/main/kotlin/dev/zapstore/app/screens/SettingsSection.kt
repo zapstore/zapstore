@@ -68,6 +68,7 @@ fun SettingsSection(
     onAnyNetworkChange: (Boolean) -> Unit = {},
     onOpenDiagnostics: () -> Unit = {},
     onBugReportsChange: (Boolean) -> Unit = {},
+    onUsageCountChange: (Boolean) -> Unit = {},
     onSocialChange: (Boolean) -> Unit = {},
     onOpenUrl: (String) -> Unit = {},
     onBackUpKey: () -> Unit = {},
@@ -205,6 +206,14 @@ fun SettingsSection(
                         checked = state.deviceState.bugReports,
                         onCheckedChange = onBugReportsChange,
                         modifier = Modifier.testTag("bugReports"),
+                    )
+                    HorizontalDivider(color = ZapLine)
+                    SwitchRow(
+                        title = stringResource(R.string.usage_count),
+                        subtitle = stringResource(R.string.usage_count_hint),
+                        checked = state.deviceState.usageCount,
+                        onCheckedChange = onUsageCountChange,
+                        modifier = Modifier.testTag("usageCount"),
                     )
                 }
         } else {

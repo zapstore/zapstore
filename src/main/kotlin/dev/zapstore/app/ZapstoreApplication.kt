@@ -24,8 +24,11 @@ import dev.zapstore.app.account.AccountStore
 import dev.zapstore.app.account.Nip55Bridge
 import dev.zapstore.app.catalog.CatalogGate
 import dev.zapstore.app.catalog.CatalogSync
+import dev.zapstore.app.catalog.IoliteCatalogBackend
 import dev.zapstore.app.catalog.CatalogSyncWorker
 import dev.zapstore.app.catalog.AwayUpdates
+import dev.zapstore.app.catalog.ActiveDays
+import dev.zapstore.app.catalog.PrefsActiveMark
 import dev.zapstore.app.catalog.PrefsCatchUpMark
 import dev.zapstore.app.catalog.PrefsSeenMark
 import dev.zapstore.app.catalog.catalogGateFlow
@@ -165,7 +168,7 @@ class ZapstoreApplication : Application() {
         AppLog.onError = bugReports::record
         keyBackup = DeviceKeyBackup(this, secrets, iolite, account)
         catalogSync = CatalogSync(
-            iolite,
+            IoliteCatalogBackend(iolite),
             scope,
             ignored = lists.ignoredLoaded,
             readInstalledApps = ::installedApps,
@@ -178,9 +181,11 @@ class ZapstoreApplication : Application() {
             remoteAllowed = { onboarding.done || OnboardingStep.Privacy in onboarding.completed() },
             abortTransfers = { network.abortTransfers() },
             catchUpMark = PrefsCatchUpMark(this),
+            activeDays = ActiveDays(PrefsActiveMark(this)),
+            countsUsage = { settings.state.value.usageCount },
         )
         catalogGate = catalogGateFlow(iolite, catalogSync, scope)
-        catalogSync.request()
+        // No sync here: a process WorkManager starts runs its own, and coming to the foreground starts one.
         installer = Installer(this, scope, { network.transport.callFactory }, iolite::proof)
         awayUpdates = AwayUpdates(PrefsSeenMark(this))
         scope.launch {
@@ -233,7 +238,7 @@ class ZapstoreApplication : Application() {
                 awayUpdates.enteredForeground()
                 network.setForeground(true)
                 iolite.setRelayTrafficEnabled(true)
-                catalogSync.request()
+                catalogSync.request(opened = true)
                 foregroundSync?.cancel()
                 foregroundSync = scope.launch { syncWhileOpen() }
                 if (!reportsSent) {

@@ -43,6 +43,9 @@ android {
         versionCode = 6005
         versionName = "2.0.5"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        // Tests marked InstallsApp change what is installed and need the network: `make test-install` runs only those.
+        val installTests = providers.gradleProperty("installTests").isPresent
+        testInstrumentationRunnerArguments[if (installTests) "annotation" else "notAnnotation"] = "dev.zapstore.app.InstallsApp"
         ndk {
             abiFilters += "arm64-v8a"
         }
@@ -76,6 +79,11 @@ android {
 
     androidResources {
         localeFilters += "en"
+    }
+
+    testOptions {
+        // CatalogSync times itself with SystemClock; the stub answers 0 instead of throwing.
+        unitTests.isReturnDefaultValues = true
     }
 
     // `make run` passes -PCATALOG_RELAY. The daemon ignores a new environment, so the property is the input.
@@ -329,6 +337,7 @@ dependencies {
     androidTestImplementation(libs.androidx.test.runner)
     androidTestImplementation(libs.compose.ui.test.junit4)
     androidTestImplementation(libs.navigation.testing)
+    androidTestImplementation(libs.androidx.test.uiautomator)
 
     debugImplementation(libs.compose.ui.tooling)
     debugImplementation(libs.compose.ui.test.manifest)

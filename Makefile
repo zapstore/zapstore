@@ -6,7 +6,7 @@ RELAY_PORT := 3334
 
 # Inputs baked into a debug build. Release builds never read these: tools/release/build-apk.sh owns them.
 #   CATALOG_RELAY=ws://127.0.0.1:3334 CATALOG_PUBKEY=<hex> make run     a local relay and its signing key
-#   CATALOG_BUNDLE=tests/out/bundle-0-1.tar.zst make run                import this bundle on first open
+#   CATALOG_BUNDLE=../infra/fixtures/bundle-0-1.tar.zst make run        import this bundle on first open
 # CATALOG_PUBKEY left unset is the production key for the production relay, and empty (trust the first
 # bundle's signer) for any other relay; set it to an empty value to force that for the production relay.
 CATALOG_RELAY ?= wss://relay.zapstore.dev
@@ -15,7 +15,7 @@ GRADLE_ARGS := -PCATALOG_RELAY="$(CATALOG_RELAY)" \
 	$(if $(CATALOG_BUNDLE),-PcatalogBundle="$(abspath $(CATALOG_BUNDLE))")
 
 .DEFAULT_GOAL := help
-.PHONY: help build install run reload watch refresh reverse link-adb vendor
+.PHONY: help build install run reload watch refresh reverse link-adb test-install vendor
 
 help: ## List targets
 	@awk 'BEGIN { FS = ":.*## " } /^[a-zA-Z0-9_.-]+:.*## / { printf "  %-20s %s\n", $$1, $$2 }' $(MAKEFILE_LIST)
@@ -96,6 +96,13 @@ link-adb:
 		if [ "$$name" = "adb" ]; then ln -sfn ../../tools/adb "$$sdk/adb"; \
 		else ln -sfn "$$entry" "$$sdk/$$name"; fi; \
 	done
+
+# --- Tests --------------------------------------------------------------------------------------
+
+# `connectedDebugAndroidTest` skips tests marked InstallsApp. This runs only those, on the connected
+# device: it uninstalls and reinstalls one catalog app, so the catalog needs it (see InstallCatalogTest).
+test-install: link-adb reverse ## Install a catalog app through the system installer (device test)
+	$(GRADLE) connectedDebugAndroidTest -PinstallTests $(GRADLE_ARGS)
 
 # --- Native library -----------------------------------------------------------------------------
 
