@@ -6,8 +6,8 @@ import dev.zapstore.app.screens.releaseActivity
 import dev.zapstore.app.screens.ProfileScreen
 import androidx.compose.ui.test.assertTextContains
 import dev.zapstore.app.screens.UpdateGroup
-import dev.zapstore.app.screens.SavedScreen
-import dev.zapstore.app.screens.SavedApps
+import dev.zapstore.app.screens.BookmarksScreen
+import dev.zapstore.app.screens.BookmarkedApps
 import dev.zapstore.app.screens.ActivityItem
 import androidx.compose.ui.test.performImeAction
 import dev.zapstore.app.catalog.InstalledApp
@@ -423,15 +423,15 @@ class ScreensTest {
     }
 
     @Test
-    fun savedAppsArePinnedOnTheSignedOutProfileAndCanBeUnsaved() {
-        var openedSaved = false
-        var unsaved: String? = null
-        val saved = SavedApps(listOf("dev.zap"), mapOf("dev.zap" to app("dev.zap", "Zap")))
+    fun bookmarksArePinnedOnTheSignedOutProfileAndCanBeUnbookmarked() {
+        var openedBookmarks = false
+        var unbookmarked: String? = null
+        val bookmarks = BookmarkedApps(listOf("dev.zap"), mapOf("dev.zap" to app("dev.zap", "Zap")))
         var showList by mutableStateOf(false)
         composeRule.setContent {
             ZapstoreTheme {
                 if (showList) {
-                    SavedScreen(saved, onAppClick = {}, onUnsave = { unsaved = it.appId })
+                    BookmarksScreen(bookmarks, onAppClick = {}, onUnbookmark = { unbookmarked = it.appId })
                 } else {
                     SignedOutProfile(
                         hasSigner = true,
@@ -439,17 +439,17 @@ class ScreensTest {
                         error = null,
                         onSignIn = {},
                         onGetAmber = {},
-                        saved = saved,
-                        onSavedClick = { openedSaved = true },
+                        bookmarks = bookmarks,
+                        onBookmarksClick = { openedBookmarks = true },
                     )
                 }
             }
         }
-        composeRule.onNodeWithTag("savedStack").assertIsDisplayed().performClick()
-        assertTrue(openedSaved)
+        composeRule.onNodeWithTag("bookmarksStack").assertIsDisplayed().performClick()
+        assertTrue(openedBookmarks)
         showList = true
-        composeRule.onNodeWithTag("unsave:dev.zap").performClick()
-        assertEquals("dev.zap", unsaved)
+        composeRule.onNodeWithTag("unbookmark:dev.zap").performClick()
+        assertEquals("dev.zap", unbookmarked)
     }
 
     @Test
@@ -1199,23 +1199,23 @@ class ScreensTest {
     }
 
     @Test
-    fun actionSheetSaves() {
-        var saved by mutableStateOf(false)
+    fun actionSheetBookmarks() {
+        var bookmarked by mutableStateOf(false)
         composeRule.setContent {
             ZapstoreTheme {
                 AppDetailScreen(
                     state = AppDetailUiState(app = app("dev.zap", "Zap"), loaded = true, install = InstallUi(installed = true)),
                     onOpenUrl = {},
-                    saved = saved,
-                    onSave = { saved = it },
+                    bookmarked = bookmarked,
+                    onBookmark = { bookmarked = it },
                 )
             }
         }
         composeRule.onNodeWithTag("appMore").performClick()
-        composeRule.onNodeWithTag("actionSave").assertIsDisplayed().performClick()
-        composeRule.onNodeWithText("Saved").assertIsDisplayed()
+        composeRule.onNodeWithTag("actionBookmark").assertIsDisplayed().performClick()
+        composeRule.onNodeWithText("Bookmarked").assertIsDisplayed()
         composeRule.waitForIdle()
-        assertTrue(saved)
+        assertTrue(bookmarked)
         assertTrue(composeRule.onAllNodesWithTag("actionIgnore").fetchSemanticsNodes().isEmpty())
         assertTrue(composeRule.onAllNodesWithTag("uninstallApp").fetchSemanticsNodes().isEmpty())
         composeRule.onNodeWithTag("actionShare").assertIsDisplayed()

@@ -118,8 +118,8 @@
     <string name="no_stacks">No stacks yet.</string>
     <string name="stacks_empty">No stacks to show.</string>
     <string name="activity_empty">No recent activity.</string>
-    <string name="saved_empty">Nothing saved. Save an app from its page to keep it here.</string>
-    <string name="unsave">Remove from saved</string>
+    <string name="bookmarks_empty">Nothing bookmarked. Bookmark an app from its page to keep it here.</string>
+    <string name="unbookmark">Remove bookmark</string>
     <string name="activity">Activity</string>
     <string name="recent_activity">Recent activity</string>
     <string name="activity_by">by</string>
@@ -228,7 +228,7 @@
     <string name="install">Install</string>
     <string name="update_app">Update</string>
     <string name="installed">Installed</string>
-    <string name="saved">Saved</string>
+    <string name="bookmarks">Bookmarks</string>
     <string name="sign_in_first">Sign in first.</string>
     <string name="post_failed">That did not send. Try again.</string>
     <string name="comment_placeholder">Write a comment</string>
@@ -262,7 +262,7 @@
     <string name="report_illegal">Illegal content</string>
     <string name="report_other">Something else</string>
     <string name="device_key">Device key</string>
-    <string name="device_key_explainer">This phone signs your saved apps, ignored updates, and settings with its own key. No account needed.</string>
+    <string name="device_key_explainer">This phone signs your bookmarks, ignored updates, and settings with its own key. No account needed.</string>
     <string name="device_key_subtitle">This phone\'s public key</string>
     <string name="back_up_key">Back up to signer</string>
     <string name="back_up_key_hint">Encrypted to your account. Restore it on a new phone.</string>
@@ -275,7 +275,7 @@
     <string name="paste_key_invalid">That is not an nsec or a 64-character hex key.</string>
     <string name="continue_action">Continue</string>
     <string name="replace_key_title">Replace this phone\'s key?</string>
-    <string name="replace_key_body">Saved apps, ignored updates, and settings switch to the restored key. Zapstore restarts.</string>
+    <string name="replace_key_body">Bookmarks, ignored updates, and settings switch to the restored key. Zapstore restarts.</string>
     <string name="replace_key_backup_first">The current key is not kept. Copy it first if you may need it.</string>
     <string name="replace_key_confirm">Replace and restart</string>
     <string name="key_copied">Secret key copied.</string>
@@ -292,13 +292,14 @@
     <string name="social_hint">Comments, zaps, community stacks and sign-in. Off keeps the app to the catalog.</string>
     <string name="social_off_title">Turn off Social?</string>
     <string name="social_off_body">You will be signed out. Comments, zaps, reports and community stacks on this phone are deleted, and nothing social is loaded or sent.</string>
-    <string name="social_off_keeps">Saved apps, catalogs and your device key stay.</string>
+    <string name="social_off_keeps">Bookmarks, catalogs and your device key stay.</string>
     <string name="social_off_backup">Backing up the device key to your signer is unavailable while Social is off.</string>
     <string name="social_off_confirm">Turn off and delete</string>
     <string name="ignored">Ignored</string>
     <string name="more_actions">More actions</string>
-    <string name="action_save">Save</string>
-    <string name="action_saved">Saved</string>
+    <string name="action_bookmark">Bookmark</string>
+    <string name="action_bookmarked">Bookmarked</string>
+    <string name="action_save_apk">Save APK</string>
     <string name="action_ignore_updates">Ignore updates</string>
     <string name="action_resume_updates">Resume updates</string>
     <string name="action_share">Share</string>
@@ -314,7 +315,7 @@
     <string name="ignore">Ignore</string>
     <string name="retry">Retry</string>
     <string name="queued">Queued</string>
-    <string name="no_saved">Apps you save show up here</string>
+    <string name="no_bookmarks">Apps you bookmark show up here</string>
     <string name="no_ignored">No ignored updates</string>
     <string name="installed_by">Installed by %1$s</string>
     <string name="installed_by_unknown">Installer unknown</string>
@@ -354,8 +355,10 @@
     <string name="stacks_are_public">Stacks are public. Anyone can see them on your profile.</string>
     <string name="remove">Remove</string>
     <string name="done">Done</string>
-    <string name="toast_saved">Saved for later</string>
-    <string name="toast_unsaved">Removed from saved</string>
+    <string name="toast_bookmarked">Bookmarked</string>
+    <string name="toast_unbookmarked">Bookmark removed</string>
+    <string name="toast_apk_saved">APK saved</string>
+    <string name="toast_apk_save_failed">Could not save the APK</string>
     <string name="toast_ignored">Updates ignored</string>
     <string name="toast_unignored">Updates resumed</string>
     <string name="toast_comment_posted">Comment posted</string>
@@ -532,7 +535,7 @@
     <string name="onboarding_privacy_title">Welcome to the most private app store</string>
     <string name="onboarding_privacy_body">&lt;b&gt;No account needed.&lt;/b&gt; Sign in only matters if you want to take part in the conversation.\n\n&lt;b&gt;Search and update checks run on your device&lt;/b&gt;, so nobody sees what you look for or which apps you have installed.\n\n&lt;b&gt;One anonymous count a day.&lt;/b&gt; The first open each day tells Zapstore\'s catalog server, which keeps only daily totals. Turn it off in Settings.</string>
     <string name="onboarding_upgraded_title">Welcome to the new Zapstore</string>
-    <string name="onboarding_upgraded_body">&lt;b&gt;Rebuilt from scratch.&lt;/b&gt; Your saved apps, settings, Amber and wallet come along after the first sync. Something missing? Connect Amber and restore from your backup.\n\n&lt;b&gt;Search and update checks run on your device&lt;/b&gt;, so nobody sees what you look for or which apps you have installed.\n\n&lt;b&gt;One anonymous count a day.&lt;/b&gt; The first open each day tells Zapstore\'s catalog server, which keeps only daily totals. Turn it off in Settings.</string>
+    <string name="onboarding_upgraded_body">&lt;b&gt;Rebuilt from scratch.&lt;/b&gt; Your bookmarks, settings, Amber and wallet come along after the first sync. Something missing? Connect Amber and restore from your backup.\n\n&lt;b&gt;Search and update checks run on your device&lt;/b&gt;, so nobody sees what you look for or which apps you have installed.\n\n&lt;b&gt;One anonymous count a day.&lt;/b&gt; The first open each day tells Zapstore\'s catalog server, which keeps only daily totals. Turn it off in Settings.</string>
     <string name="onboarding_network_title">How should Zapstore connect?</string>
     <string name="onboarding_tor_body">Hides your IP address from the catalog and download servers. Downloads are slower.</string>
     <string name="onboarding_direct_body">Faster. Recommended if you use a VPN. The servers see your IP address.</string>
@@ -541,7 +544,7 @@
     <string name="onboarding_send_bug_reports">Send bug reports</string>
     <string name="onboarding_no_bug_reports">No thanks</string>
     <string name="onboarding_signer_title">Connect Amber</string>
-    <string name="onboarding_signer_body">Amber holds your Nostr key. Connecting restores your device key from a backup if you have one, or backs up this phone\'s key, so your saved apps and settings follow you to a new phone.</string>
+    <string name="onboarding_signer_body">Amber holds your Nostr key. Connecting restores your device key from a backup if you have one, or backs up this phone\'s key, so your bookmarks and settings follow you to a new phone.</string>
     <string name="onboarding_connect_signer">Connect Amber</string>
     <string name="onboarding_install_title">Allow installs</string>
     <string name="onboarding_install_body">Android asks once before Zapstore can install and update apps. Turn on Allow from this source, then come back.</string>

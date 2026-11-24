@@ -18,7 +18,7 @@ object Routes {
     const val APP = "app/{$APP_ID_ARG}?$COMMENT_ARG={$COMMENT_ARG}"
     const val STACKS = "stacks"
     const val DIAGNOSTICS = "diagnostics"
-    const val SAVED = "saved"
+    const val BOOKMARKS = "bookmarks"
     const val STACK = "stack/{$STACK_AUTHOR_ARG}/{$STACK_ID_ARG}"
     const val PROFILE = "profile/{$PUBKEY_ARG}"
 

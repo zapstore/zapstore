@@ -14,20 +14,20 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
 /**
- * Saved apps (`zapstore-bookmarks`) and ignored updates (`zapstore-update-ignore`): private app
+ * Bookmarks (`zapstore-bookmarks`) and ignored updates (`zapstore-update-ignore`): private app
  * stacks the device key signs, so neither needs an account. Toggles run one at a time, so two
  * quick taps never publish from the same stale list.
  */
 class DeviceLists(private val iolite: Iolite, private val scope: CoroutineScope) {
     private val writes = Mutex()
 
-    val saved: StateFlow<List<String>> = list(DeviceEvents.BOOKMARKS)
+    val bookmarks: StateFlow<List<String>> = list(DeviceEvents.BOOKMARKS)
     val ignored: StateFlow<List<String>> = list(DeviceEvents.UPDATE_IGNORE)
 
     /** The ignore list from the store; unlike [ignored] it never emits a placeholder first. */
     val ignoredLoaded: Flow<List<String>> = iolite.observeDeviceList(DeviceEvents.UPDATE_IGNORE)
 
-    fun setSaved(appId: String, on: Boolean) = set(DeviceEvents.BOOKMARKS, saved, appId, on)
+    fun setBookmarked(appId: String, on: Boolean) = set(DeviceEvents.BOOKMARKS, bookmarks, appId, on)
 
     fun setIgnored(appId: String, on: Boolean) = set(DeviceEvents.UPDATE_IGNORE, ignored, appId, on)
 

@@ -1,7 +1,7 @@
 package dev.zapstore.app
 
-import dev.zapstore.app.screens.rememberSavedApps
-import dev.zapstore.app.screens.SavedScreen
+import dev.zapstore.app.screens.rememberBookmarkedApps
+import dev.zapstore.app.screens.BookmarksScreen
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.flowOf
 import dev.zapstore.iolite.toNpub
@@ -13,7 +13,9 @@ import kotlinx.coroutines.launch
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.mutableIntStateOf
 import dev.zapstore.app.account.Nip55Bridge
+import dev.zapstore.app.install.ApkExport
 import dev.zapstore.app.install.UpdateNotifier
+import java.io.File
 import android.content.ClipData
 import dev.zapstore.app.screens.OnboardingViewModel
 import dev.zapstore.app.screens.OnboardingScreen
@@ -569,8 +571,8 @@ class MainActivity : ComponentActivity() {
             composable(Routes.ME) {
                 val account by zapstore.account.account.collectAsStateWithLifecycle()
                 val openSettings = { navController.navigate(Routes.SETTINGS) }
-                val saved by rememberSavedApps(iolite, zapstore.lists.saved)
-                val openSaved = { navController.navigate(Routes.SAVED) }
+                val bookmarks by rememberBookmarkedApps(iolite, zapstore.lists.bookmarks)
+                val openBookmarks = { navController.navigate(Routes.BOOKMARKS) }
                 val pubkey = account?.pubkey
                 if (pubkey != null) {
                     val viewModel: ProfileViewModel = viewModel(key = "me:$pubkey", factory = ProfileViewModel.factory(zapstore, pubkey))
@@ -582,8 +584,8 @@ class MainActivity : ComponentActivity() {
                         onCommentClick = openComment,
                         onStackClick = { navController.navigate(Routes.stack(it.pubkey, it.identifier)) },
                         onSettings = openSettings,
-                        saved = saved,
-                        onSavedClick = openSaved,
+                        bookmarks = bookmarks,
+                        onBookmarksClick = openBookmarks,
                         onLoadMoreActivity = viewModel::loadMoreActivity,
                         onShare = { shareProfile(pubkey) },
                     )
@@ -610,21 +612,21 @@ class MainActivity : ComponentActivity() {
                             }
                         },
                         onGetAmber = { navController.navigate(Routes.app(Nip55Bridge.AMBER)) },
-                        saved = saved,
-                        onSavedClick = openSaved,
+                        bookmarks = bookmarks,
+                        onBookmarksClick = openBookmarks,
                         onSettings = openSettings,
                     )
                 }
             }
 
-            composable(Routes.SAVED) {
-                val saved by rememberSavedApps(iolite, zapstore.lists.saved)
-                SavedScreen(
-                    saved = saved,
+            composable(Routes.BOOKMARKS) {
+                val bookmarks by rememberBookmarkedApps(iolite, zapstore.lists.bookmarks)
+                BookmarksScreen(
+                    bookmarks = bookmarks,
                     onAppClick = openApp,
-                    onUnsave = { app ->
-                        zapstore.lists.setSaved(app.appId, false)
-                        Toasts.show(getString(R.string.toast_unsaved))
+                    onUnbookmark = { app ->
+                        zapstore.lists.setBookmarked(app.appId, false)
+                        Toasts.show(getString(R.string.toast_unbookmarked))
                     },
                 )
             }
@@ -676,16 +678,42 @@ class MainActivity : ComponentActivity() {
             ) { entry ->
                 val viewModel: AppDetailViewModel = viewModel(factory = AppDetailViewModel.factory(zapstore))
                 val state by viewModel.uiState.collectAsStateWithLifecycle()
-                val saved by zapstore.lists.saved.collectAsStateWithLifecycle()
+                val bookmarks by zapstore.lists.bookmarks.collectAsStateWithLifecycle()
                 val appId = state.app?.appId
+                val scope = rememberCoroutineScope()
+                // The APK files are read when the person has picked where they go.
+                var apkToSave by remember { mutableStateOf<File?>(null) }
+                val apkTarget = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/vnd.android.package-archive")) { uri ->
+                    val file = apkToSave
+                    apkToSave = null
+                    if (uri == null || file == null) return@rememberLauncherForActivityResult
+                    scope.launch {
+                        val ok = ApkExport.write(this@MainActivity, file, uri)
+                        Toasts.show(
+                            getString(if (ok) R.string.toast_apk_saved else R.string.toast_apk_save_failed),
+                            if (ok) ToastKind.Success else ToastKind.Error,
+                        )
+                    }
+                }
                 AppDetailScreen(
                     state = state,
+                    onSaveApk = {
+                        state.app?.let { app ->
+                            val file = ApkExport.file(this@MainActivity, app.appId)
+                            if (file == null) {
+                                Toasts.show(getString(R.string.toast_apk_save_failed), ToastKind.Error)
+                            } else {
+                                apkToSave = file
+                                apkTarget.launch(ApkExport.fileName(app.appId, installedVersions[app.appId]))
+                            }
+                        }
+                    },
                     focusComment = entry.arguments?.getString(Routes.COMMENT_ARG),
-                    saved = appId != null && appId in saved,
-                    onSave = { on ->
+                    bookmarked = appId != null && appId in bookmarks,
+                    onBookmark = { on ->
                         appId?.let {
-                            zapstore.lists.setSaved(it, on)
-                            Toasts.show(getString(if (on) R.string.toast_saved else R.string.toast_unsaved))
+                            zapstore.lists.setBookmarked(it, on)
+                            Toasts.show(getString(if (on) R.string.toast_bookmarked else R.string.toast_unbookmarked))
                         }
                     },
                     onShare = {

@@ -30,69 +30,69 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 
-/** The device's saved apps, a private stack: ids in saved order and the catalog listings among them. */
-data class SavedApps(val ids: List<String> = emptyList(), val apps: Map<String, AppRecord> = emptyMap()) {
+/** The device's bookmarked apps, a private stack: ids in bookmarked order and the catalog listings among them. */
+data class BookmarkedApps(val ids: List<String> = emptyList(), val apps: Map<String, AppRecord> = emptyMap()) {
     val listed: List<AppRecord> get() = ids.mapNotNull(apps::get)
 }
 
 @OptIn(ExperimentalCoroutinesApi::class)
 @Composable
-internal fun rememberSavedApps(iolite: Iolite, saved: StateFlow<List<String>>): State<SavedApps> =
-    remember(iolite, saved) {
-        saved.flatMapLatest { ids -> iolite.observeAppsById(ids).map { SavedApps(ids, it) } }
-    }.collectAsState(SavedApps(saved.value))
+internal fun rememberBookmarkedApps(iolite: Iolite, bookmarks: StateFlow<List<String>>): State<BookmarkedApps> =
+    remember(iolite, bookmarks) {
+        bookmarks.flatMapLatest { ids -> iolite.observeAppsById(ids).map { BookmarkedApps(ids, it) } }
+    }.collectAsState(BookmarkedApps(bookmarks.value))
 
-/** Saved, the same card as a stack, pinned first on the Profile shelf. */
+/** Bookmarks, the same card as a stack, pinned first on the Profile shelf. */
 @Composable
-internal fun SavedStackCard(
-    saved: SavedApps,
+internal fun BookmarksStackCard(
+    bookmarks: BookmarkedApps,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     flushStart: Boolean = false,
     plate: Boolean = false,
 ) {
     StackFace(
-        name = stringResource(R.string.saved),
-        appIds = saved.ids,
-        apps = saved.apps,
+        name = stringResource(R.string.bookmarks),
+        appIds = bookmarks.ids,
+        apps = bookmarks.apps,
         onClick = onClick,
         flushStart = flushStart,
         plate = plate,
-        modifier = modifier.testTag("savedStack"),
+        modifier = modifier.testTag("bookmarksStack"),
     )
 }
 
-/** The saved apps as a list, each with a button that unsaves it. */
+/** The bookmarked apps as a list, each with a button that removes the bookmark. */
 @Composable
-fun SavedScreen(
-    saved: SavedApps,
+fun BookmarksScreen(
+    bookmarks: BookmarkedApps,
     onAppClick: (AppRecord) -> Unit,
-    onUnsave: (AppRecord) -> Unit,
+    onUnbookmark: (AppRecord) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     LazyColumn(
-        modifier = modifier.fillMaxSize().background(ZapCanvas).testTag("savedList"),
+        modifier = modifier.fillMaxSize().background(ZapCanvas).testTag("bookmarksList"),
         contentPadding = PaddingValues(start = ZapSpacing.space4, end = ZapSpacing.space4, top = ZapSpacing.space2, bottom = ZapSpacing.space8),
     ) {
         item(key = "title") {
-            Text(stringResource(R.string.saved), style = MaterialTheme.typography.headlineSmall, modifier = Modifier.padding(bottom = ZapSpacing.space2))
+            Text(stringResource(R.string.bookmarks), style = MaterialTheme.typography.headlineSmall, modifier = Modifier.padding(bottom = ZapSpacing.space2))
         }
-        val listed = saved.listed
+        val listed = bookmarks.listed
         if (listed.isEmpty()) {
-            item(key = "empty") { EmptyRow(stringResource(R.string.saved_empty)) }
+            item(key = "empty") { EmptyRow(stringResource(R.string.bookmarks_empty)) }
         }
         items(listed, key = { it.appId }) { app ->
             AppRow(
                 app = app,
                 onClick = { onAppClick(app) },
-                modifier = Modifier.testTag("saved:${app.appId}"),
+                modifier = Modifier.testTag("bookmark:${app.appId}"),
                 trailing = {
                     ZapIconButton(
                         icon = R.drawable.ic_close,
-                        contentDescription = stringResource(R.string.unsave),
-                        onClick = { onUnsave(app) },
+                        contentDescription = stringResource(R.string.unbookmark),
+                        onClick = { onUnbookmark(app) },
                         style = ZapButtonStyle.Ghost,
-                        modifier = Modifier.testTag("unsave:${app.appId}"),
+                        modifier = Modifier.testTag("unbookmark:${app.appId}"),
                     )
                 },
             )

@@ -41,8 +41,8 @@ fun SignedOutProfile(
     onSignIn: () -> Unit,
     onGetAmber: () -> Unit,
     modifier: Modifier = Modifier,
-    saved: SavedApps = SavedApps(),
-    onSavedClick: () -> Unit = {},
+    bookmarks: BookmarkedApps = BookmarkedApps(),
+    onBookmarksClick: () -> Unit = {},
     onSettings: (() -> Unit)? = null,
 ) {
     Column(
@@ -55,11 +55,11 @@ fun SignedOutProfile(
         verticalArrangement = Arrangement.spacedBy(ZapSpacing.space3),
     ) {
         Text(stringResource(R.string.profile), style = MaterialTheme.typography.headlineSmall)
-        if (saved.ids.isNotEmpty()) {
+        if (bookmarks.ids.isNotEmpty()) {
             GroupHeader(stringResource(R.string.stacks))
             // Signed out there is no account to curate other stacks, so this shelf only ever carries
-            // the device's own Saved list, shown the same way Home shows anyone's.
-            StacksShelf(stacks = emptyList(), apps = emptyMap(), onStackClick = {}, saved = saved, onSavedClick = onSavedClick)
+            // the device's own Bookmarks list, shown the same way Home shows anyone's.
+            StacksShelf(stacks = emptyList(), apps = emptyMap(), onStackClick = {}, bookmarks = bookmarks, onBookmarksClick = onBookmarksClick)
         }
         val social = LocalSocial.current
         SettingsGroup(Modifier.testTag("profileSignIn")) {

@@ -54,9 +54,9 @@ fun ProfileScreen(
     onCommentClick: (AppRecord, String) -> Unit = { app, _ -> onAppClick(app) },
     /** Set on the Profile tab: opens the device's settings. This page is then the same shape as anyone else's. */
     onSettings: (() -> Unit)? = null,
-    /** The device's saved apps, pinned first among the stacks on the Profile tab. */
-    saved: SavedApps? = null,
-    onSavedClick: () -> Unit = {},
+    /** The device's bookmarked apps, pinned first among the stacks on the Profile tab. */
+    bookmarks: BookmarkedApps? = null,
+    onBookmarksClick: () -> Unit = {},
     onLoadMoreActivity: () -> Unit = {},
     onShare: (() -> Unit)? = null,
     /** Starts the signed-in user's own reputation check for this person. */
@@ -153,8 +153,8 @@ fun ProfileScreen(
             }
         }
 
-        val showSaved = saved != null && saved.ids.isNotEmpty()
-        if (state.stacks.isNotEmpty() || showSaved) {
+        val showBookmarks = bookmarks != null && bookmarks.ids.isNotEmpty()
+        if (state.stacks.isNotEmpty() || showBookmarks) {
             item(key = "stacks", contentType = "stacks") {
                 Column {
                     GroupHeader(stringResource(R.string.stacks), Modifier.padding(horizontal = ZapSpacing.space4))
@@ -162,8 +162,8 @@ fun ProfileScreen(
                         stacks = state.stacks,
                         apps = state.stackApps,
                         onStackClick = onStackClick,
-                        saved = saved?.takeIf { showSaved },
-                        onSavedClick = onSavedClick,
+                        bookmarks = bookmarks?.takeIf { showBookmarks },
+                        onBookmarksClick = onBookmarksClick,
                         modifier = Modifier.padding(top = ZapSpacing.space2),
                     )
                 }

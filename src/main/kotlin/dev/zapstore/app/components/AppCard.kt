@@ -116,7 +116,7 @@ val LocalInstalledCodes = compositionLocalOf<Map<String, Long>> { emptyMap() }
  * version pill, `installed → listed` when an update is pending. No tagline. A [note] (who installed it,
  * or that another store signed it) takes the author's place on line 1.
  *
- * **Everywhere else** (search, a stack, a profile, Saved): line 1 the name, then "by" the verified author;
+ * **Everywhere else** (search, a stack, a profile, Bookmarks): line 1 the name, then "by" the verified author;
  * line 2 the tagline. No version. An app installed on this phone carries a tick on its icon, a clock when
  * an update is listed.
  *

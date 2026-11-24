@@ -28,7 +28,7 @@ import dev.zapstore.iolite.StackRecord
 /**
  * Stacks as Home's shelf: up to three rows, scrolling horizontally, each card sized to leave the next
  * column peeking. With fewer cards than rows the shelf has only as many rows as cards, so no blank space is left. Used on Home, and on a profile (signed in or not) so stacks read the same way
- * everywhere. [saved] leads the shelf when given: the device's own list beside anyone's curated ones.
+ * everywhere. [bookmarks] leads the shelf when given: the device's own list beside anyone's curated ones.
  */
 @Composable
 fun StacksShelf(
@@ -36,15 +36,15 @@ fun StacksShelf(
     apps: Map<String, AppRecord>,
     onStackClick: (StackRecord) -> Unit,
     modifier: Modifier = Modifier,
-    saved: SavedApps? = null,
-    onSavedClick: () -> Unit = {},
+    bookmarks: BookmarkedApps? = null,
+    onBookmarksClick: () -> Unit = {},
     horizontalPadding: Dp = ZapSpacing.space4,
     gridState: LazyGridState = rememberLazyGridState(),
 ) {
     BoxWithConstraints(modifier.fillMaxWidth()) {
         val contentWidth = maxWidth - horizontalPadding * 2
         val shelfWidth = contentWidth * stackShelfFraction(contentWidth)
-        val cards = (if (saved != null && saved.ids.isNotEmpty()) 1 else 0) + stacks.size
+        val cards = (if (bookmarks != null && bookmarks.ids.isNotEmpty()) 1 else 0) + stacks.size
         val rows = cards.coerceIn(1, StacksShelfRows)
         val cardHeight = stackCardHeight()
         LazyHorizontalGrid(
@@ -58,9 +58,9 @@ fun StacksShelf(
                 .height(cardHeight * rows + StackShelfGap * (rows - 1))
                 .testTag("stackShelf"),
         ) {
-            if (saved != null && saved.ids.isNotEmpty()) {
-                item(key = "saved") {
-                    SavedStackCard(saved, onSavedClick, Modifier.width(shelfWidth), flushStart = true, plate = true)
+            if (bookmarks != null && bookmarks.ids.isNotEmpty()) {
+                item(key = "bookmarks") {
+                    BookmarksStackCard(bookmarks, onBookmarksClick, Modifier.width(shelfWidth), flushStart = true, plate = true)
                 }
             }
             items(stacks, key = { it.eventId }) { stack ->

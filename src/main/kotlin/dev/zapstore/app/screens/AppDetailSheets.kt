@@ -162,15 +162,17 @@ internal fun ZapSheet(onDismiss: () -> Unit, rejectObscuredTouches: Boolean = fa
 }
 
 /**
- * The "..." button and its dropdown: Share, Save (which adds the app to the device's Saved stack and keeps
- * the menu open), Add to stack, then Website and Repository when the listing has them, then Report.
+ * The "..." button and its dropdown: Share, Bookmark (which adds the app to the device's Bookmarks stack and keeps
+ * the menu open), Save APK when the app is installed, Add to stack, then Website and Repository when the listing has them, then Report.
  * Each button keeps its own open state, so the head's and the compact bar's never show two menus.
  */
 @Composable
 internal fun AppMoreMenu(
-    saved: Boolean,
-    onSave: () -> Unit,
+    bookmarked: Boolean,
+    onBookmark: () -> Unit,
     onShare: () -> Unit,
+    /** Null leaves the entry out: only an app installed on this phone has an APK to save. */
+    onSaveApk: (() -> Unit)?,
     /** Null leaves the entry out: reports are signed by an account, which social-off removes. */
     onReport: (() -> Unit)?,
     /** Null leaves the entry out, for the same reason. */
@@ -197,11 +199,12 @@ internal fun AppMoreMenu(
             MenuAction(R.drawable.ic_share, stringResource(R.string.action_share), close(onShare), "actionShare")
             MenuAction(
                 R.drawable.ic_bookmark,
-                stringResource(if (saved) R.string.action_saved else R.string.action_save),
-                onSave,
-                "actionSave",
-                tint = if (saved) ZapActionText else ZapText,
+                stringResource(if (bookmarked) R.string.action_bookmarked else R.string.action_bookmark),
+                onBookmark,
+                "actionBookmark",
+                tint = if (bookmarked) ZapActionText else ZapText,
             )
+            onSaveApk?.let { MenuAction(R.drawable.ic_download, stringResource(R.string.action_save_apk), close(it), "actionSaveApk") }
             onAddToStack?.let { MenuAction(R.drawable.ic_stack, stringResource(R.string.action_add_to_stack), close(it), "actionAddToStack") }
             onWebsite?.let { MenuAction(R.drawable.ic_external, stringResource(R.string.action_website), close(it), "actionWebsite") }
             onRepository?.let { MenuAction(R.drawable.ic_external, stringResource(R.string.repository), close(it), "actionRepository") }

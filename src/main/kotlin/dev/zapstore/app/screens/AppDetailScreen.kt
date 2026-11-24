@@ -99,9 +99,10 @@ fun AppDetailScreen(
     onCancelInstall: () -> Unit = {},
     onStartInstall: () -> Unit = {},
     onDismissInstallError: () -> Unit = {},
-    saved: Boolean = false,
-    onSave: (Boolean) -> Unit = {},
+    bookmarked: Boolean = false,
+    onBookmark: (Boolean) -> Unit = {},
     onShare: () -> Unit = {},
+    onSaveApk: () -> Unit = {},
     onPostComment: (text: String, parent: CommentRecord?) -> Unit = { _, _ -> },
     onReport: (type: String, note: String) -> Unit = { _, _ -> },
     onReportClosed: () -> Unit = {},
@@ -182,9 +183,10 @@ fun AppDetailScreen(
     val moreMenu: @Composable (String) -> Unit = { tag ->
         if (app != null) {
             AppMoreMenu(
-                saved = saved,
-                onSave = { onSave(!saved) },
+                bookmarked = bookmarked,
+                onBookmark = { onBookmark(!bookmarked) },
                 onShare = onShare,
+                onSaveApk = if (state.install.installed) onSaveApk else null,
                 onReport = if (social) ({ reporting = true }) else null,
                 onAddToStack = if (social) ({ if (state.userStacks == null) onSettingsClick() else stacking = true }) else null,
                 onWebsite = app.website?.let { site -> { onOpenUrl(site) } },

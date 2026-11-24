@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Save APK in the app page menu copies the installed APK to a place you pick
+
+### Changed
+
+- Saving an app is now called bookmarking: the menu entry, the Bookmarks list and its messages
+
 ## [2.0.5] - 2026-11-17
 
 ### Added
