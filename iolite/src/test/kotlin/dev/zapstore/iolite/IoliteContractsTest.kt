@@ -600,6 +600,31 @@ class IoliteContractsTest {
     }
 
     @Test
+    fun newestReleaseOrdersByReleaseTimeAndFallsBackToTheListing() {
+        val dir = File("build/tmp/iolite-release-order-${System.nanoTime()}").apply { mkdirs() }
+        val store = jdbcStore(File(dir, "iolite.db").absolutePath)
+        store.insertFixtureCatalog()
+        // Listed long ago, released just now.
+        insertListing(store, 1, "app.shipped", listedAt = 1, metadata = """{"release_created_at":500}""")
+        // Listed recently, released earlier.
+        insertListing(store, 2, "app.listed", listedAt = 400, metadata = """{"release_created_at":300}""")
+        // Stored before releases were kept: its listing time stands in.
+        insertListing(store, 3, "app.legacy", listedAt = 350, metadata = "{}")
+
+        assertEquals("listing order is the default", listOf("app.listed", "app.legacy", "app.shipped"), store.apps().map { it.appId })
+        assertEquals(
+            listOf("app.shipped", "app.legacy", "app.listed"),
+            store.apps(AppFilter(newestRelease = true)).map { it.appId },
+        )
+        assertEquals(
+            "the limit keeps the newest releases, not the newest listings",
+            listOf("app.shipped", "app.legacy"),
+            store.apps(AppFilter(newestRelease = true, limit = 2)).map { it.appId },
+        )
+        store.close()
+    }
+
+    @Test
     fun wipeAndCloseTruncateWal() {
         val dir = File("build/tmp/iolite-wal-${System.nanoTime()}").apply { mkdirs() }
         val db = File(dir, "iolite.db")
@@ -684,6 +709,30 @@ class IoliteContractsTest {
             tx.db.prepare("UPDATE apps SET fact_bits = ? WHERE app_id = ?").use { statement ->
                 statement.bindLong(1, bits.toLong())
                 statement.bindText(2, appId)
+                statement.step()
+            }
+        }
+    }
+
+    private fun insertListing(store: IoliteStore, index: Int, appId: String, listedAt: Long, metadata: String) {
+        val pubkey = Hex.decode(LocalSigner(SECRET).publicKey)
+        store.write { tx ->
+            tx.db.prepare(
+                """
+                INSERT INTO apps (
+                    id, catalog_id, app_id, certificate_hash, app_event_created_at, pubkey, event_pubkey,
+                    name, summary, repository, version, version_code, channel, metadata
+                ) VALUES (?, 1, ?, ?, ?, ?, ?, ?, '', NULL, '1.0', 1, 'main', ?)
+                """.trimIndent(),
+            ).use { statement ->
+                statement.bindBlob(1, ByteArray(32) { index.toByte() })
+                statement.bindText(2, appId)
+                statement.bindBlob(3, ByteArray(32) { 2 })
+                statement.bindLong(4, listedAt)
+                statement.bindBlob(5, pubkey)
+                statement.bindBlob(6, pubkey)
+                statement.bindText(7, appId)
+                statement.bindText(8, metadata)
                 statement.step()
             }
         }

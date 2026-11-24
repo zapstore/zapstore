@@ -207,7 +207,7 @@ class HomeViewModel(
      */
     private val commentsFeed: Flow<ActivityPage> =
         combine(
-            iolite.observeApps(AppFilter(limit = ACTIVITY_APPS))
+            iolite.observeApps(AppFilter(newestRelease = true, limit = ACTIVITY_APPS))
                 .map { apps -> apps.map { AppCoordinate(it.eventPubkey, it.appId) } }
                 .distinctUntilChanged(),
             catalogKeys,
@@ -260,7 +260,7 @@ class HomeViewModel(
 
     /** The newest release of each app, as entries, newest first. Read locally. */
     private val releases: Flow<List<ActivityItem>> = activityLimit.flatMapLatest { limit ->
-        iolite.observeApps(AppFilter(limit = limit)).map { apps -> apps.map(AppRecord::releaseActivity).sortedByDescending { it.createdAt } }
+        iolite.observeApps(AppFilter(newestRelease = true, limit = limit)).map { apps -> apps.map(AppRecord::releaseActivity) }
     }
 
     /**

@@ -46,6 +46,11 @@ data class AppFilter(
     val penalty: Int = 0,
     /** Keys whose stacks are catalog data. A ranked app in one of their stacks gets [CURATED_SCORE]. */
     val curators: Collection<String> = emptyList(),
+    /**
+     * With no search or fact ranking, order by the time of each app's latest release instead of its listing. A
+     * new version leaves the listing alone, so the listing says nothing about which apps shipped lately.
+     */
+    val newestRelease: Boolean = false,
     val limit: Int? = null,
 )
 
@@ -788,7 +793,8 @@ class IoliteStore internal constructor(
         val rankFacts = filter.boost != 0 || filter.soft != 0 || filter.penalty != 0
         if (query == null && !rankFacts) {
             val limit = filter.limit?.let { " LIMIT $it" } ?: ""
-            return@read db.prepare("$SELECT_VISIBLE_APP$where ORDER BY a.app_event_created_at DESC, a.app_id ASC$limit").use { statement ->
+            val order = if (filter.newestRelease) NEWEST_RELEASE_FIRST else NEWEST_LISTING_FIRST
+            return@read db.prepare("$SELECT_VISIBLE_APP$where ORDER BY $order$limit").use { statement ->
                 binds.forEachIndexed { index, bind -> bind(statement, index + 1) }
                 statement.rows { toApp(iconsDir) }
             }
@@ -1254,6 +1260,10 @@ class IoliteStore internal constructor(
         /** A listing is shown once it has a name and the asset's certificate hash. */
         private const val MIN_DEVELOPER_QUERY = 2
         private const val VISIBLE_LISTING = "a.name <> '' AND a.certificate_hash IS NOT NULL"
+
+        private const val NEWEST_LISTING_FIRST = "a.app_event_created_at DESC, a.app_id ASC"
+
+        private val NEWEST_RELEASE_FIRST = "${Schema.releasedAt("a")} DESC, a.app_id ASC"
 
         /**
          * Visible listings: join the catalog for its manifest key, keep only selected catalogs, and for each

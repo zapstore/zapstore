@@ -4,6 +4,15 @@ internal object Schema {
     /** A database lacking any column of [statements] is rebuilt on open regardless, so adding columns needs no bump. */
     const val USER_VERSION = 1
 
+    /**
+     * When an app's latest release came out: `release_created_at` in `metadata`, as [AppRecord.releasedAt] reads it, or
+     * the listing time for a row stored before releases were kept. [table] is the alias a query gives `apps`.
+     */
+    fun releasedAt(table: String? = null): String {
+        val prefix = table?.let { "$it." }.orEmpty()
+        return "COALESCE(json_extract(${prefix}metadata, '\$.release_created_at'), ${prefix}app_event_created_at)"
+    }
+
     const val APPS_SEARCH = """
         CREATE TABLE apps_search (
             id          BLOB PRIMARY KEY REFERENCES apps(id) ON DELETE CASCADE,
