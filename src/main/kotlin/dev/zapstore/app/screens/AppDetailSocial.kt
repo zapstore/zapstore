@@ -218,7 +218,7 @@ internal fun ZapAppSheet(
     val scope = rememberCoroutineScope()
     LaunchedEffect(social.signedIn) { if (social.signedIn) askSignIn = false }
     LaunchedEffect(social.walletConnected) { if (social.walletConnected) pastingWallet = false }
-    ZapSheet(onDismiss) {
+    ZapSheet(onDismiss, rejectObscuredTouches = true) {
         Column(
             verticalArrangement = Arrangement.spacedBy(ZapSpacing.space3),
             modifier = Modifier

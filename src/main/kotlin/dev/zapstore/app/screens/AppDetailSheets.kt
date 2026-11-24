@@ -124,6 +124,7 @@ import dev.zapstore.iolite.ProfileRecord
 import dev.zapstore.app.ZapLine
 import dev.zapstore.app.ZapSurface1
 import dev.zapstore.app.isHttpUrl
+import dev.zapstore.app.components.RejectObscuredTouches
 import dev.zapstore.app.components.rememberCopier
 
 /** False while a [ZapSheet] is still sliding in. A field that opens the keyboard waits for true, so the two never animate at once. */
@@ -132,10 +133,11 @@ internal val LocalSheetSettled = compositionLocalOf { true }
 /**
  * Surface-2 bottom sheet with a grabber and 28 dp top corners. Its content rides above the keyboard:
  * the sheet grows with the keyboard's own animation instead of jumping when the keyboard lands.
+ * [rejectObscuredTouches] is for sheets that spend sats or change the device key.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun ZapSheet(onDismiss: () -> Unit, content: @Composable () -> Unit) {
+internal fun ZapSheet(onDismiss: () -> Unit, rejectObscuredTouches: Boolean = false, content: @Composable () -> Unit) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -152,6 +154,7 @@ internal fun ZapSheet(onDismiss: () -> Unit, content: @Composable () -> Unit) {
             )
         },
     ) {
+        if (rejectObscuredTouches) RejectObscuredTouches()
         CompositionLocalProvider(LocalSheetSettled provides (sheetState.currentValue == SheetValue.Expanded)) {
             Box(Modifier.navigationBarsPadding().imePadding()) { content() }
         }
@@ -351,8 +354,9 @@ internal fun ConfirmSheet(
     onDismiss: () -> Unit,
     confirmStyle: ZapButtonStyle = ZapButtonStyle.Primary,
     confirmTag: String = "confirm",
+    rejectObscuredTouches: Boolean = false,
 ) {
-    ZapSheet(onDismiss) {
+    ZapSheet(onDismiss, rejectObscuredTouches) {
         Column(
             verticalArrangement = Arrangement.spacedBy(ZapSpacing.space3),
             modifier = Modifier.fillMaxWidth().padding(start = ZapSpacing.space5, end = ZapSpacing.space5, bottom = ZapSpacing.space5),

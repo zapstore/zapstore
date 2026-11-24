@@ -71,7 +71,7 @@ internal fun PasteSecretSheet(
     busy: Boolean = false,
 ) {
     var value by rememberSaveable { mutableStateOf("") }
-    ZapSheet(onDismiss) {
+    ZapSheet(onDismiss, rejectObscuredTouches = true) {
         Column(
             verticalArrangement = Arrangement.spacedBy(ZapSpacing.space3),
             modifier = Modifier.fillMaxWidth().padding(start = ZapSpacing.space5, end = ZapSpacing.space5, bottom = ZapSpacing.space5),
@@ -133,5 +133,6 @@ internal fun ReplaceKeySheet(onConfirm: () -> Unit, onDismiss: () -> Unit) {
         onDismiss = onDismiss,
         confirmStyle = ZapButtonStyle.Danger,
         confirmTag = "replaceKeyConfirm",
+        rejectObscuredTouches = true,
     )
 }
