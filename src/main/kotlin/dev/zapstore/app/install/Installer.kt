@@ -384,7 +384,7 @@ class Installer(
                 set(id) { it.copy(phase = TaskPhase.Downloading) }
                 val partial = InstallCache.partial(context, id, hash)
                 var reported = 0L
-                ApkDownloader.download(calls(), ApkDownloader.urls(app.downloadUrl, hash), partial, hash) { read, total ->
+                ApkDownloader.download(calls(), ApkDownloader.urls(app.downloadUrl, hash), partial, hash, app.sizeBytes) { read, total ->
                     if (read - reported < PROGRESS_STEP && read != total) return@download
                     reported = read
                     set(id) { it.copy(received = read, total = total) }
@@ -413,6 +413,7 @@ class Installer(
         listedCertificate = app.certificateHash,
         listedChain = app.certificateChain(),
         apk = apk,
+        listedTargetSdk = app.targetSdk,
     )
 
     private fun presentNext() {

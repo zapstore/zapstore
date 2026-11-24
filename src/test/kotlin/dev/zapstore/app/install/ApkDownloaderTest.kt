@@ -124,6 +124,50 @@ class ApkDownloaderTest {
     }
 
     @Test
+    fun refusesABodyFarLargerThanTheListedSize() {
+        val body = ByteArray(2 * 1024 * 1024) { (it % 251).toByte() }
+        server.enqueue(MockResponse().setBody(Buffer().write(body)))
+        val error = runCatching {
+            runBlocking {
+                ApkDownloader.download(client, listOf(server.url("/apk").toString()), dest, sha256(body), listedBytes = 100, freeBytes = { Long.MAX_VALUE })
+            }
+        }.exceptionOrNull()
+        assertTrue(error is InstallException && error.kind == InstallException.Kind.Hash)
+        assertTrue(!dest.exists())
+    }
+
+    @Test
+    fun cutsOffAStreamWithNoLengthOnceItPassesTheListedSize() {
+        val body = ByteArray(2 * 1024 * 1024) { (it % 251).toByte() }
+        server.enqueue(MockResponse().setChunkedBody(Buffer().write(body), 16 * 1024))
+        val error = runCatching {
+            runBlocking {
+                ApkDownloader.download(client, listOf(server.url("/apk").toString()), dest, sha256(body), listedBytes = 100, freeBytes = { Long.MAX_VALUE })
+            }
+        }.exceptionOrNull()
+        assertTrue(error is InstallException && error.kind == InstallException.Kind.Hash)
+        assertTrue(!dest.exists())
+    }
+
+    @Test
+    fun keepsABodyAtTheListedSizeAndAnyBodyWhenNoSizeIsListed() = runBlocking {
+        val body = "exactly-the-listed-bytes".toByteArray()
+        server.enqueue(MockResponse().setBody(Buffer().write(body)))
+        ApkDownloader.download(client, listOf(server.url("/a").toString()), dest, sha256(body), listedBytes = body.size.toLong(), freeBytes = { Long.MAX_VALUE })
+        assertTrue(dest.readBytes().contentEquals(body))
+        dest.delete()
+        server.enqueue(MockResponse().setBody(Buffer().write(body)))
+        ApkDownloader.download(client, listOf(server.url("/b").toString()), dest, sha256(body), listedBytes = 0, freeBytes = { Long.MAX_VALUE })
+        assertTrue(dest.readBytes().contentEquals(body))
+    }
+
+    @Test
+    fun theSizeLimitAllowsATenthAndAMegabyteOverTheListedSize() {
+        assertEquals(null, ApkDownloader.sizeLimit(0))
+        assertEquals(1_000L + 100 + 1024 * 1024, ApkDownloader.sizeLimit(1_000))
+    }
+
+    @Test
     fun cdnUrlUsesTheLowercaseHashAndSkipsADuplicate() {
         assertEquals(listOf("https://cdn.zapstore.dev/ab"), ApkDownloader.urls(null, "AB"))
         assertEquals(

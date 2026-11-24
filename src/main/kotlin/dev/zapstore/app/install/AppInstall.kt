@@ -30,6 +30,7 @@ val BlockReason.message: Int
         BlockReason.Signer -> R.string.install_blocked_signer
         BlockReason.Downgrade -> R.string.install_downgrade
         BlockReason.MissingFile -> R.string.install_missing
+        BlockReason.VersionMismatch -> R.string.install_version_mismatch
         BlockReason.Banned -> R.string.install_banned
         BlockReason.NotListed -> R.string.install_not_listed
         BlockReason.Proof -> R.string.install_proof

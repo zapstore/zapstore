@@ -845,6 +845,25 @@ class CatalogImporterTest {
     }
 
     @Test
+    fun keepsTheAssetsTargetSdkAndSizeAndDropsThemWhenANewerAssetHasNone() {
+        withStore { store, _ ->
+            store.insertFixtureCatalog()
+            val secret = Hex.decode("11".repeat(32))
+            import(store, fixtureListing(secret, "pub.ditto.app", "Ditto", "1.0.0", 10).events, 1)
+            assertEquals(0, store.apps().single().targetSdk)
+
+            import(store, listOf(assetEvent(secret, "pub.ditto.app", "1.1.0", 11, 1_700_000_100, hash = "ef".repeat(32), targetSdk = 22, size = 1234)), 2)
+            val declared = store.apps().single()
+            assertEquals(22, declared.targetSdk)
+            assertEquals(1234L, declared.sizeBytes)
+
+            import(store, listOf(assetEvent(secret, "pub.ditto.app", "1.2.0", 12, 1_700_000_200, hash = "fe".repeat(32))), 3)
+            assertEquals(0, store.apps().single().targetSdk)
+            assertEquals(0L, store.apps().single().sizeBytes)
+        }
+    }
+
+    @Test
     fun ancestorProofCountsAndExtraCertificateHashesAreIgnored() {
         withStore { store, _ ->
             store.insertFixtureCatalog()
@@ -1056,6 +1075,8 @@ class CatalogImporterTest {
         certificate: String = "cd".repeat(32),
         ancestors: List<String> = emptyList(),
         extraCertificates: List<String> = emptyList(),
+        targetSdk: Int? = null,
+        size: Long? = null,
     ): Event = Event.sign(
         secret,
         createdAt,
@@ -1073,6 +1094,8 @@ class CatalogImporterTest {
             add(listOf("url", "https://example.invalid/$appId.apk"))
             add(listOf("filename", "$appId.apk"))
             if (variant != null) add(listOf("variant", variant))
+            if (targetSdk != null) add(listOf("target_platform_version", targetSdk.toString()))
+            if (size != null) add(listOf("size", size.toString()))
         },
         "",
     )

@@ -754,6 +754,7 @@ class AppDetailViewModel(
         listedHash = record.apkHash,
         listedCertificate = record.certificateHash,
         listedChain = record.certificateChain(),
+        listedTargetSdk = record.targetSdk,
     )
 
     private fun blockMessage(reason: BlockReason): String = appContext.getString(reason.message)

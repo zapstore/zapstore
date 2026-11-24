@@ -395,10 +395,11 @@
     <string name="source_from">from</string>
     <string name="downloads_from">Downloads from its original release location:</string>
     <string name="install_cancel">Cancel</string>
-    <string name="install_blocked_platform">This APK targets an Android version this device cannot install.</string>
+    <string name="install_blocked_platform">This app cannot be installed on this version of Android.</string>
     <string name="install_blocked_signer">The installed app is signed by a different certificate.</string>
     <string name="install_downgrade">This version is older than the one installed.</string>
     <string name="install_missing">This listing has no installable file.</string>
+    <string name="install_version_mismatch">This file is not the version the listing states.</string>
     <string name="install_banned">This app is banned.</string>
     <string name="install_not_listed">This file is not the listed app.</string>
     <string name="install_permission">Allow Zapstore to install unknown apps, then try again.</string>

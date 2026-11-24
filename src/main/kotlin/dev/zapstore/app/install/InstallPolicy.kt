@@ -19,6 +19,8 @@ enum class BlockReason {
     Signer,
     Downgrade,
     MissingFile,
+    /** The file's own version code is not the one the listing states. */
+    VersionMismatch,
     Banned,
     NotListed,
     /** The C1 proof does not verify against the downloaded APK's certificate. */
@@ -44,9 +46,10 @@ fun platformFloor(deviceSdk: Int): Int? = when {
 
 /**
  * Classify one install before a session is opened.
- * [apk] is null before download. `targetSdk` is not in the listing, so the platform
- * block is decided only after the file is on disk. [listedChain] is the listed signer and
- * its declared ancestors; an installed app must share one of them before anything downloads.
+ * [apk] is null before download. [listedTargetSdk] is the listing's `target_platform_version`, 0 when
+ * it has none: it lets the platform block come before the download, and the file's own value replaces it
+ * once the file is on disk. [listedChain] is the listed signer and its declared ancestors; an installed
+ * app must share one of them before anything downloads.
  */
 fun installPlan(
     deviceSdk: Int,
@@ -59,6 +62,7 @@ fun installPlan(
     listedChain: List<String> = listOfNotNull(listedCertificate),
     banned: Boolean = false,
     apk: ApkIdentity? = null,
+    listedTargetSdk: Int = 0,
 ): InstallPlan {
     if (banned) return InstallPlan.Blocked(BlockReason.Banned)
     if (listedHash.isNullOrBlank() || listedCertificate.isNullOrBlank()) {
@@ -71,16 +75,20 @@ fun installPlan(
         val installed = origin.certificates.map { it.lowercase() }
         if (listedChain.none { it.lowercase() in installed }) return InstallPlan.Blocked(BlockReason.Signer)
     }
+    val target = apk?.targetSdk?.takeIf { it > 0 } ?: listedTargetSdk
+    val floor = platformFloor(deviceSdk)
+    if (floor != null && target in 1 until floor) return InstallPlan.Blocked(BlockReason.Platform)
     if (apk != null) {
-        val floor = platformFloor(deviceSdk)
-        if (floor != null && apk.targetSdk in 1 until floor) {
-            return InstallPlan.Blocked(BlockReason.Platform)
-        }
         val listed = ListedApk(packageId, listedHash, listedCertificate)
         val sameFile = apk.packageId == packageId && apk.sha256.equals(listedHash, ignoreCase = true)
         val sameCert = listedCertificate.lowercase() in apk.currentCertificates.map { it.lowercase() }
         // A file the listed key did not sign is not the listed app, whatever its hash says.
         if (!sameFile || !sameCert) return InstallPlan.Blocked(BlockReason.NotListed)
+        // The listing's version code decides what is offered, so the file has to carry the same one.
+        if (apk.versionCode > 0 && apk.versionCode != listedVersionCode) {
+            return InstallPlan.Blocked(BlockReason.VersionMismatch)
+        }
+        if (apk.minSdk > deviceSdk) return InstallPlan.Blocked(BlockReason.Platform)
         if (!ApkVerifier.isInstallable(apk, listed, origin.certificates, origin.installed)) {
             return InstallPlan.Blocked(BlockReason.Signer)
         }

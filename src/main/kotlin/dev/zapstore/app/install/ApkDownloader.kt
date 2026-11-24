@@ -40,12 +40,15 @@ object ApkDownloader {
      * its SHA-256 matches [expectedHash]. A partial file is resumed with `Range` when the
      * server returns 206. Every URL serves the same bytes, so a partial from one resumes on the
      * next. A network failure or cancellation keeps the partial; any other failure deletes it.
+     * [listedBytes] is the size the listing states, 0 when it has none: a body well past it is not the
+     * listed file, and is cut off rather than written until the hash can say so.
      */
     suspend fun download(
         calls: Call.Factory,
         urls: List<String>,
         dest: File,
         expectedHash: String,
+        listedBytes: Long = 0,
         freeBytes: (File) -> Long = { it.usableSpace },
         onProgress: (Long, Long?) -> Unit = { _, _ -> },
     ) {
@@ -53,7 +56,7 @@ object ApkDownloader {
         var last: Exception? = null
         for (url in urls) {
             try {
-                fetch(calls, url, dest, expectedHash, freeBytes, onProgress)
+                fetch(calls, url, dest, expectedHash, sizeLimit(listedBytes), freeBytes, onProgress)
                 return
             } catch (e: kotlinx.coroutines.CancellationException) {
                 throw e
@@ -72,6 +75,7 @@ object ApkDownloader {
         startUrl: String,
         dest: File,
         expectedHash: String,
+        limit: Long?,
         freeBytes: (File) -> Long,
         onProgress: (Long, Long?) -> Unit,
     ) {
@@ -120,7 +124,10 @@ object ApkDownloader {
                         throw InstallException(InstallException.Kind.Space, "not enough free space")
                     }
                     val total = if (incoming >= 0) (if (append) existing else 0L) + incoming else null
-                    val hash = write(body.byteStream(), dest, append, total, onProgress)
+                    if (limit != null && total != null && total > limit) {
+                        throw InstallException(InstallException.Kind.Hash, "larger than listed")
+                    }
+                    val hash = write(body.byteStream(), dest, append, total, limit, onProgress)
                     if (!hash.equals(expectedHash, ignoreCase = true)) {
                         throw InstallException(InstallException.Kind.Hash, "hash mismatch")
                     }
@@ -157,6 +164,7 @@ object ApkDownloader {
         dest: File,
         append: Boolean,
         total: Long?,
+        limit: Long?,
         onProgress: (Long, Long?) -> Unit,
     ): String {
         val digest = MessageDigest.getInstance("SHA-256")
@@ -170,6 +178,9 @@ object ApkDownloader {
                         val read = source.read(buffer)
                         if (read < 0) break
                         written += read
+                        if (limit != null && written > limit) {
+                            throw InstallException(InstallException.Kind.Hash, "larger than listed")
+                        }
                         out.write(buffer, 0, read)
                         digest.update(buffer, 0, read)
                         onProgress(written, total)
@@ -184,6 +195,11 @@ object ApkDownloader {
         return digest.hex()
     }
 
+    /** The most a body may hold for a listed size: a tenth over and a megabyte, since the hash is the real check. */
+    internal fun sizeLimit(listedBytes: Long): Long? =
+        listedBytes.takeIf { it > 0 }?.let { it + it / 10 + SIZE_SLACK }
+
+    private const val SIZE_SLACK = 1024L * 1024
     private const val READ_BUFFER = 64 * 1024
     private const val WRITE_BUFFER = 512 * 1024
 }

@@ -16,6 +16,10 @@ data class ApkIdentity(
     val targetSdk: Int = 0,
     /** DER of each current signer, keyed by its SHA-256. */
     val certificateDer: Map<String, ByteArray> = emptyMap(),
+    /** 0 when the archive did not report one. */
+    val versionCode: Long = 0,
+    /** 0 when the archive did not report one. */
+    val minSdk: Int = 0,
 )
 
 data class ListedApk(
@@ -53,6 +57,8 @@ object ApkVerifier {
             lineage = lineage,
             targetSdk = appInfo?.targetSdkVersion ?: 0,
             certificateDer = der,
+            versionCode = info.longVersionCode,
+            minSdk = appInfo?.minSdkVersion ?: 0,
         )
     }
 

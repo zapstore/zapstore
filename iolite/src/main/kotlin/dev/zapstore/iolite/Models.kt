@@ -244,6 +244,8 @@ class AppRecord(
     val releaseNotes: String get() = metadata.optString("release_notes")
     /** The release APK's byte count, from the asset's `size` tag. Zero when unknown. */
     val sizeBytes: Long get() = metadata.optLong("size", 0L)
+    /** The release APK's `targetSdkVersion`, from the asset's `target_platform_version` tag. Zero when unknown. */
+    val targetSdk: Int get() = metadata.optInt("target_sdk", 0)
     /** `sizeBytes` as "1.2 MB", "840 KB", or "900 B". Empty when [sizeBytes] is zero. */
     val sizeLabel: String get() = sizeBytes.takeIf { it > 0 }?.let(::formatBytes).orEmpty()
 

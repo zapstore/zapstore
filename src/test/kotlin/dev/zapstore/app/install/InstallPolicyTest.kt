@@ -134,4 +134,76 @@ class InstallPolicyTest {
         val plan = installPlan(34, ours, "com.example.app", InstallOrigin(installed = false), 2, "aa", "cert", apk = other)
         assertTrue(plan is InstallPlan.Blocked && plan.reason == BlockReason.NotListed)
     }
+
+    @Test
+    fun blocksAListedTargetSdkBelowTheFloorBeforeDownload() {
+        val origin = InstallOrigin(installed = false)
+        assertEquals(
+            InstallPlan.Blocked(BlockReason.Platform),
+            installPlan(34, ours, "com.example.app", origin, 2, "aa", "cert", listedTargetSdk = 22),
+        )
+        assertEquals(
+            InstallPlan.FirstInstall,
+            installPlan(34, ours, "com.example.app", origin, 2, "aa", "cert", listedTargetSdk = 23),
+        )
+        assertEquals(
+            InstallPlan.FirstInstall,
+            installPlan(34, ours, "com.example.app", origin, 2, "aa", "cert", listedTargetSdk = 0),
+        )
+        assertEquals(
+            InstallPlan.FirstInstall,
+            installPlan(33, ours, "com.example.app", origin, 2, "aa", "cert", listedTargetSdk = 22),
+        )
+    }
+
+    @Test
+    fun theFilesOwnTargetSdkOverridesTheListed() {
+        val origin = InstallOrigin(installed = false)
+        assertEquals(
+            InstallPlan.FirstInstall,
+            installPlan(34, ours, "com.example.app", origin, 2, "aa", "cert", apk = apk.copy(targetSdk = 30), listedTargetSdk = 22),
+        )
+        assertEquals(
+            InstallPlan.Blocked(BlockReason.Platform),
+            installPlan(34, ours, "com.example.app", origin, 2, "aa", "cert", apk = apk.copy(targetSdk = 22), listedTargetSdk = 30),
+        )
+        assertEquals(
+            InstallPlan.Blocked(BlockReason.Platform),
+            installPlan(34, ours, "com.example.app", origin, 2, "aa", "cert", apk = apk.copy(targetSdk = 0), listedTargetSdk = 22),
+        )
+    }
+
+    @Test
+    fun blocksAFileWhoseVersionCodeIsNotTheListed() {
+        val origin = InstallOrigin(installed = true, versionCode = 1, installingPackage = ours, certificates = setOf("cert"))
+        assertEquals(
+            InstallPlan.Blocked(BlockReason.VersionMismatch),
+            installPlan(34, ours, "com.example.app", origin, 2, "aa", "cert", apk = apk.copy(versionCode = 1)),
+        )
+        assertEquals(
+            InstallPlan.Silent,
+            installPlan(34, ours, "com.example.app", origin, 2, "aa", "cert", apk = apk.copy(versionCode = 2)),
+        )
+        assertEquals(
+            InstallPlan.Silent,
+            installPlan(34, ours, "com.example.app", origin, 2, "aa", "cert", apk = apk.copy(versionCode = 0)),
+        )
+    }
+
+    @Test
+    fun blocksAFileWhoseMinSdkIsAboveTheDevice() {
+        val origin = InstallOrigin(installed = false)
+        assertEquals(
+            InstallPlan.Blocked(BlockReason.Platform),
+            installPlan(29, ours, "com.example.app", origin, 2, "aa", "cert", apk = apk.copy(minSdk = 30)),
+        )
+        assertEquals(
+            InstallPlan.FirstInstall,
+            installPlan(30, ours, "com.example.app", origin, 2, "aa", "cert", apk = apk.copy(minSdk = 30)),
+        )
+        assertEquals(
+            InstallPlan.FirstInstall,
+            installPlan(29, ours, "com.example.app", origin, 2, "aa", "cert", apk = apk.copy(minSdk = 0)),
+        )
+    }
 }
