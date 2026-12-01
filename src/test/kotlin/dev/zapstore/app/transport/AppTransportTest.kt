@@ -153,9 +153,10 @@ class AppTransportTest {
                     }
                 },
             )
-            session.send("hi")
+            assertTrue(session.send("hi"))
             assertEquals("echo:hi", received.get(5, TimeUnit.SECONDS))
             session.close()
+            assertTrue(!session.send("after-close"))
             assertEquals(TorIsolation.Identity, streams.connects.single().third)
         }
     }
@@ -329,7 +330,7 @@ private class RecordingTransport(
     override fun open(url: String, listener: WebSocketListener): WebSocketSession {
         urls += url
         return object : WebSocketSession {
-            override fun send(text: String) = Unit
+            override fun send(text: String): Boolean = true
             override fun close() = Unit
         }
     }

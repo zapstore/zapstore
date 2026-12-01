@@ -339,6 +339,66 @@ class RelayPublishTest {
         }
     }
 
+    @Test
+    fun failedWebSocketSendDropsDeadSocketAndResendsOnReconnect() = runBlocking {
+        val relay = "ws://flaky.test".normalizeRelayUrl()
+        val scope = CoroutineScope(SupervisorJob())
+        val connections = java.util.concurrent.atomic.AtomicInteger(0)
+        val receivedOnSecond = CopyOnWriteArrayList<String>()
+        val failSocket1 = java.util.concurrent.atomic.AtomicBoolean(false)
+        val failSocket2Close = java.util.concurrent.atomic.AtomicBoolean(false)
+        val factory = WebSocketFactory { _, listener ->
+            val index = connections.incrementAndGet()
+            listener.onOpen()
+            object : WebSocketSession {
+                override fun send(text: String): Boolean {
+                    if (index == 1 && failSocket1.get()) return false
+                    if (index == 2 && failSocket2Close.get() && text.startsWith("""["CLOSE"""")) return false
+                    if (index == 2) receivedOnSecond += text
+                    return true
+                }
+
+                override fun close() = Unit
+            }
+        }
+        val pool = RelayPool(
+            factory = factory,
+            scope = scope,
+            signer = null,
+            nowSeconds = { System.currentTimeMillis() / 1_000 },
+            liveness = RelayLiveness(scope = scope),
+        )
+        try {
+            val subListener = object : SubscriptionListener {
+                override fun onEvent(relay: RelayUrl, event: Event) = Unit
+                override fun onEose(relay: RelayUrl) = Unit
+                override fun onClosed(relay: RelayUrl, reason: String) = Unit
+                override fun onConnectionError(relay: RelayUrl, reason: String) = Unit
+            }
+            pool.subscribe(relay, "sub-1", listOf(Filter(kinds = listOf(Kinds.Profile))), subListener)
+            // Socket 1 starts rejecting frames before onClosing arrives: REQ fails without throwing,
+            // drops socket 1, reconnects as socket 2, and resends both subscriptions.
+            failSocket1.set(true)
+            pool.subscribe(relay, "sub-2", listOf(Filter(kinds = listOf(Kinds.Profile))), subListener)
+            withTimeout(2_000) {
+                while (
+                    receivedOnSecond.none { it.startsWith("""["REQ","sub-1"""") } ||
+                    receivedOnSecond.none { it.startsWith("""["REQ","sub-2"""") }
+                ) {
+                    kotlinx.coroutines.delay(10)
+                }
+            }
+            assertEquals(2, connections.get())
+            // A rejected CLOSE on unsubscribe also completes without throwing.
+            failSocket2Close.set(true)
+            pool.unsubscribe(relay, "sub-1")
+            pool.unsubscribe(relay, "sub-2")
+        } finally {
+            pool.close()
+            scope.coroutineContext.job.cancel()
+        }
+    }
+
     private fun eose(subId: String) = JSONArray().put("EOSE").put(subId).toString()
 
     private fun event(subId: String, event: Event) = JSONArray().put("EVENT").put(subId).put(event.toJsonObject()).toString()
@@ -423,8 +483,9 @@ internal class MemoryRelay(val url: String) {
         this.listener = listener
         listener.onOpen()
         return object : WebSocketSession {
-            override fun send(text: String) {
+            override fun send(text: String): Boolean {
                 sent += text
+                return true
             }
 
             override fun close() {

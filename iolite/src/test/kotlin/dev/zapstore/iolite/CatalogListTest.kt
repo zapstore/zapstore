@@ -337,7 +337,7 @@ class CatalogListTest {
         fun factory() = WebSocketFactory { url, listener ->
             listener.onOpen()
             object : WebSocketSession {
-                override fun send(text: String) {
+                override fun send(text: String): Boolean {
                     val message = JSONArray(text)
                     when (message.getString(0)) {
                         "REQ" -> {
@@ -356,6 +356,7 @@ class CatalogListTest {
                             listener.onMessage(JSONArray().put("OK").put(event.id).put(true).put("").toString())
                         }
                     }
+                    return true
                 }
 
                 override fun close() = listener.onClosing(1000, "")

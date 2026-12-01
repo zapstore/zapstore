@@ -114,17 +114,16 @@ private class RelayConnection(
     private var epoch = 0
 
     fun add(subscription: Subscription) {
-        subscriptions[subscription.id] = subscription
-        ensureOpen()
         synchronized(lock) {
-            if (connected) sendReq(subscription)
+            subscriptions[subscription.id] = subscription
+            if (connected) sendReq(subscription) else ensureOpenLocked()
         }
     }
 
     fun remove(id: String) {
         subscriptions.remove(id) ?: return
         synchronized(lock) {
-            if (connected) session?.send(JSONArray().put("CLOSE").put(id).toString())
+            if (connected) sendLocked(JSONArray().put("CLOSE").put(id).toString())
         }
         if (subscriptions.isEmpty() && pendingEvents.isEmpty()) {
             close("idle")
@@ -132,20 +131,24 @@ private class RelayConnection(
     }
 
     fun publish(event: Event, onOk: (RelayUrl, Boolean, String) -> Unit) {
-        pendingEvents[event.id] = event
-        okWaiters.getOrPut(event.id) { CopyOnWriteArrayList() }.add(onOk)
-        ensureOpen()
         synchronized(lock) {
-            if (connected) sendEvent(event)
+            pendingEvents[event.id] = event
+            okWaiters.getOrPut(event.id) { CopyOnWriteArrayList() }.add(onOk)
+            if (connected) sendEvent(event) else ensureOpenLocked()
         }
     }
 
     fun ensureOpen() {
         if (!trafficEnabled.get()) return
         synchronized(lock) {
-            if (session != null || reconnectJob?.isActive == true) return
-            openLocked()
+            ensureOpenLocked()
         }
+    }
+
+    private fun ensureOpenLocked() {
+        if (!trafficEnabled.get()) return
+        if (session != null || reconnectJob?.isActive == true) return
+        openLocked()
     }
 
     fun reconnect(reason: String) {
@@ -168,15 +171,21 @@ private class RelayConnection(
 
     private fun openLocked() {
         val openedAt = epoch
+        var openedSynchronously = false
         val listener = object : WebSocketListener {
             override fun onOpen() {
-                synchronized(lock) {
+                val ok = synchronized(lock) {
                     if (openedAt != epoch) return
                     connected = true
+                    if (session == null) {
+                        openedSynchronously = true
+                        return@synchronized true
+                    }
                     subscriptions.values.forEach(::sendReq)
                     pendingEvents.values.forEach(::sendEvent)
+                    connected
                 }
-                liveness.recordSuccess(url)
+                if (ok) liveness.recordSuccess(url)
             }
 
             override fun onMessage(text: String) {
@@ -215,6 +224,10 @@ private class RelayConnection(
             scope.launch { lost(failure.message ?: "connection failed") }
             null
         }
+        if (openedSynchronously && openedAt == epoch && connected) {
+            subscriptions.values.forEach(::sendReq)
+            pendingEvents.values.forEach(::sendEvent)
+        }
     }
 
     private fun lost(reason: String) {
@@ -246,8 +259,10 @@ private class RelayConnection(
                 val reason = message.optString(3)
                 if (eventId == authEventId && accepted) {
                     synchronized(lock) {
-                        subscriptions.values.forEach(::sendReq)
-                        pendingEvents.values.forEach(::sendEvent)
+                        if (connected) {
+                            subscriptions.values.forEach(::sendReq)
+                            pendingEvents.values.forEach(::sendEvent)
+                        }
                     }
                 }
                 val waiters = okWaiters.remove(eventId)
@@ -261,7 +276,9 @@ private class RelayConnection(
                     runCatching {
                         val event = Nip42.auth(current, url, challenge, nowSeconds())
                         authEventId = event.id
-                        synchronized(lock) { session?.send(Nip42.wire(event)) }
+                        synchronized(lock) {
+                            if (connected) sendLocked(Nip42.wire(event))
+                        }
                     }
                 }
             }
@@ -276,13 +293,30 @@ private class RelayConnection(
     }
 
     private fun sendReq(subscription: Subscription) {
+        if (!connected) return
         val payload = JSONArray().put("REQ").put(subscription.id)
         subscription.filters.forEach { payload.put(it.toJsonObject()) }
-        session?.send(payload.toString())
+        sendLocked(payload.toString())
     }
 
     private fun sendEvent(event: Event) {
-        session?.send(JSONArray().put("EVENT").put(event.toJsonObject()).toString())
+        if (!connected) return
+        sendLocked(JSONArray().put("EVENT").put(event.toJsonObject()).toString())
+    }
+
+    /** Sends while holding [lock]; a rejected frame drops the dead socket and lets reconnect resend. */
+    private fun sendLocked(text: String): Boolean {
+        val active = session ?: return false
+        val sent = runCatching { active.send(text) }.getOrDefault(false)
+        if (!sent) {
+            epoch++
+            connected = false
+            session = null
+            authEventId = null
+            runCatching { active.close() }
+            scope.launch { lost("send failed") }
+        }
+        return sent
     }
 
     /** Waits out the relay's backoff, never less than [MIN_RECONNECT_DELAY_MS]. */

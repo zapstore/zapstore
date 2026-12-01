@@ -94,7 +94,10 @@ class NwcTest {
         fun factory() = WebSocketFactory { _, listener ->
             listener.onOpen()
             object : WebSocketSession {
-                override fun send(text: String) = handle(JSONArray(text), listener)
+                override fun send(text: String): Boolean {
+                    handle(JSONArray(text), listener)
+                    return true
+                }
                 override fun close() = listener.onClosing(1000, "")
             }
         }

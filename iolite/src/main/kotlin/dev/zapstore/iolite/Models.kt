@@ -586,7 +586,8 @@ fun interface HttpTransport {
 }
 
 interface WebSocketSession {
-    fun send(text: String)
+    /** Returns false if the socket is already closing, closed, or cannot accept the frame. */
+    fun send(text: String): Boolean
     fun close()
 }
 

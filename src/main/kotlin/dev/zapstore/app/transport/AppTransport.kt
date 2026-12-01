@@ -285,9 +285,7 @@ class OkHttpAppTransport(
             },
         )
         return object : WebSocketSession {
-            override fun send(text: String) {
-                check(socket.send(text)) { "WebSocket send failed" }
-            }
+            override fun send(text: String): Boolean = socket.send(text)
 
             override fun close() {
                 socket.close(1000, null)
