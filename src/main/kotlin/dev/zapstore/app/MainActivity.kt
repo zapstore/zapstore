@@ -350,14 +350,28 @@ class MainActivity : ComponentActivity() {
             if (packageManager.canRequestPackageInstalls()) reinstallPrompt = app else openUnknownSourcesSettings()
         }
 
+        val backStack by navController.currentBackStack.collectAsStateWithLifecycle()
+        val graphReady = backStack.isNotEmpty()
         val link by pendingLink.collectAsStateWithLifecycle()
-        LaunchedEffect(link) {
+        // Scaffold subcomposes NavHost during layout, after the first composition's LaunchedEffect runs.
+        // Wait until NavHost has attached the graph and start destination before navigating.
+        LaunchedEffect(link, graphReady) {
+            if (!graphReady) return@LaunchedEffect
             val target = link ?: return@LaunchedEffect
             pendingLink.value = null
             when (target) {
-                is DeepLink.App -> navController.navigate(Routes.app(target.appId))
-                is DeepLink.Stack -> navController.navigate(Routes.stack(target.pubkey, target.identifier))
-                is DeepLink.Profile -> navController.navigate(Routes.profile(target.pubkey))
+                is DeepLink.App -> {
+                    navController.navigate(Routes.app(target.appId))
+                    homeShown = true
+                }
+                is DeepLink.Stack -> {
+                    navController.navigate(Routes.stack(target.pubkey, target.identifier))
+                    homeShown = true
+                }
+                is DeepLink.Profile -> {
+                    navController.navigate(Routes.profile(target.pubkey))
+                    homeShown = true
+                }
                 is DeepLink.Search -> {
                     showTab(navController, Routes.HOME)
                     if (target.query.isNotEmpty()) openHomeSearch(navController, target.query)
@@ -367,13 +381,16 @@ class MainActivity : ComponentActivity() {
                     // That screen is everyone's stacks. With social off, Home's shelf is the list.
                     if (zapstore.settings.state.value.social) {
                         navController.navigate(Routes.STACKS) { launchSingleTop = true }
+                        homeShown = true
                     }
                 }
-                DeepLink.MyApps -> showTab(navController, Routes.UPDATES)
+                DeepLink.MyApps -> {
+                    showTab(navController, Routes.UPDATES)
+                    homeShown = true
+                }
                 is DeepLink.External -> openExternal(target.url)
             }
         }
-        val backStack by navController.currentBackStack.collectAsStateWithLifecycle()
         val currentTab = backStack.lastOrNull { it.destination.route in Routes.TABS }?.destination?.route ?: Routes.HOME
         val updates by zapstore.catalogSync.updates.collectAsStateWithLifecycle(emptyList())
         val updateCount = updates.size
@@ -382,15 +399,13 @@ class MainActivity : ComponentActivity() {
         val installedVersions = remember(installedApps) { installedApps.associate { it.packageId to it.versionName } }
         val installedCodes = remember(installedApps) { installedApps.associate { it.packageId to it.versionCode } }
         val selectTab: (String) -> Unit = { route ->
-            if (route == currentTab && backStack.lastOrNull()?.destination?.route == route) {
-                reselected.tryEmit(route)
-            } else if (route == currentTab) {
-                navController.popBackStack(route, inclusive = false)
-            } else {
-                navController.navigate(route) {
-                    popUpTo(navController.graph.findStartDestination().id) { saveState = true }
-                    launchSingleTop = true
-                    restoreState = true
+            if (graphReady) {
+                if (route == currentTab && backStack.lastOrNull()?.destination?.route == route) {
+                    reselected.tryEmit(route)
+                } else if (route == currentTab) {
+                    navController.popBackStack(route, inclusive = false)
+                } else {
+                    showTab(navController, route)
                 }
             }
         }
