@@ -25,9 +25,8 @@ object AppConfig {
     const val VERTEX_PUBKEY = "5fc48ac4765ff81e9c51014b9d2f2c91621370f4c6b5452a9c06456e4cccaeb4"
 
     private val generalRelays = setOf("wss://relay.primal.net", "wss://relay.damus.io", "wss://nos.lol").toRelayUrls()
-    private val profileRelays = setOf("wss://brelay.zapstore.dev", "wss://relay.vertexlab.io", "wss://purplepag.es", "wss://relay.primal.net").toRelayUrls()
+    private val profileRelays = setOf("wss://relay.vertexlab.io", "wss://purplepag.es", "wss://relay.primal.net").toRelayUrls() + catalogRelay
     private val commentRelays = generalRelays + setOf(
-        "wss://brelay.zapstore.dev",
         "wss://nostr.wine",
         "wss://relay.snort.social",
         "wss://offchain.pub",
@@ -38,7 +37,7 @@ object AppConfig {
     val commentWriteRelays: Set<RelayUrl> get() = commentRelays
 
     /** Where signed events (stacks, preferences, zaps) are published. */
-    val writeRelays: Set<RelayUrl> = generalRelays + "wss://brelay.zapstore.dev".normalizeRelayUrl()
+    val writeRelays: Set<RelayUrl> = generalRelays + catalogRelay
 
     /** Where NIP-65 relay lists are fetched; never the Zapstore relays, which do not carry them. */
     /** Where the first-install web-of-trust check is asked (Vertex DVM). */
