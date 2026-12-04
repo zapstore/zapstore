@@ -534,7 +534,7 @@ class CatalogImporterTest {
     }
 
     @Test
-    fun activeMarkerGoesToRelaysUntilOneAnswers() = runBlocking {
+    fun activeMarkerGoesToRelaysUntilOneConfirms200Or304() = runBlocking {
         val dir = File("build/tmp/iolite-active-${System.nanoTime()}").apply { mkdirs() }
         val scope = CoroutineScope(SupervisorJob())
         val requested = mutableListOf<String>()
@@ -562,25 +562,25 @@ class CatalogImporterTest {
             )
         }
         assertTrue(result.isFailure)
-        // A transport error is not an answer, so the next relay is told too.
+        // Neither a transport error nor a 503 counts as told, so both relays see t and answers stays 0.
         assertEquals(
             listOf("http://127.0.0.1:3334/v1/bundle?from=1&t=dwm", "https://relay.example.com/v1/bundle?from=1&t=dwm"),
             requested,
         )
-        assertEquals(1, answers)
+        assertEquals(0, answers)
         iolite.close()
         scope.coroutineContext.job.cancel()
     }
 
     @Test
-    fun activeMarkerIsDroppedAfterTheFirstAnswer() = runBlocking {
+    fun activeMarkerRetriesAfter5xxAndIsDroppedAfterConfirmed200() = runBlocking {
         val dir = File("build/tmp/iolite-active-after-${System.nanoTime()}").apply { mkdirs() }
         val scope = CoroutineScope(SupervisorJob())
         val requested = mutableListOf<String>()
-        var failing = false
+        var failStatus = 0
         val http = HttpTransport { url, _ ->
             requested += url
-            if (failing && url.startsWith("https://relay.zapstore.dev/")) HttpResponse(500, emptyMap(), null) else HttpResponse(304, emptyMap(), null)
+            if (failStatus != 0 && url.startsWith("https://relay.zapstore.dev/")) HttpResponse(failStatus, emptyMap(), null) else HttpResponse(304, emptyMap(), null)
         }
         val iolite = Iolite.createForTesting(
             databasePath = File(dir, "iolite.db").absolutePath,
@@ -590,9 +590,22 @@ class CatalogImporterTest {
         )
         val bundle = withCatalogRelays(golden("bundle-0-1.tar.zst"), listOf("wss://relay.zapstore.dev"))
         iolite.syncCatalog(catalogId = 1, bundled = CatalogBundle.of(bundle), endpoint = "wss://relay.example.org".normalizeRelayUrl())
+
+        // A 500 from the first relay does not consume t; the fallback relay still receives t and confirms with 304.
         requested.clear()
-        failing = true
+        failStatus = 500
         var answers = 0
+        iolite.syncCatalog(endpoint = "wss://relay.example.com".normalizeRelayUrl(), active = "d", onResponse = { answers++ })
+        assertEquals(
+            listOf("https://relay.zapstore.dev/v1/bundle?from=1&t=d", "https://relay.example.com/v1/bundle?from=1&t=d"),
+            requested,
+        )
+        assertEquals(1, answers)
+
+        // A 200 whose empty body fails import still confirms the relay counted t, so the fallback omits t.
+        requested.clear()
+        failStatus = 200
+        answers = 0
         iolite.syncCatalog(endpoint = "wss://relay.example.com".normalizeRelayUrl(), active = "d", onResponse = { answers++ })
         assertEquals(
             listOf("https://relay.zapstore.dev/v1/bundle?from=1&t=d", "https://relay.example.com/v1/bundle?from=1"),

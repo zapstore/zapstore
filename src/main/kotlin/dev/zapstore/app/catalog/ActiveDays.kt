@@ -59,9 +59,10 @@ interface ActiveMark {
  * with `w` after it for the first in an ISO week and `m` for the first in a month (`d`, `dw`, `dm` or
  * `dwm`). The relay counts them per day for daily, weekly and monthly users. Every other request sends none.
  *
- * Only Zapstore's own catalog is told, once per period. A relay that answered at all counts as told,
- * since it counted the request on arrival. One that did not answer is offered the same period at the next
- * open, but only the first open of a day may skip the sync cooldown for it.
+ * Only Zapstore's own catalog is told, once per period. A relay that answered with HTTP 200 or 304 counts
+ * as told (even if importing the downloaded bundle fails). A transport error or proxy/server error (429/5xx)
+ * leaves the period unsent so the next relay or next open can still report it, while only the first open of
+ * a day may skip the sync cooldown for it.
  *
  * The phone keeps the day, week and month numbers of the last report. What it sends is only the label
  * derived from them, never a date.

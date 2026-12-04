@@ -414,7 +414,7 @@ class CatalogSync(
             endpoint = if (isDefault) AppConfig.catalogRelay else null,
             client = BuildConfig.VERSION_NAME,
             active = active,
-            // The relay counts a request when it arrives, so any answer is told, even if the import then fails.
+            // 200 or 304 confirms the relay served and counted the request, even if the local import then fails.
             onResponse = { if (active.isNotEmpty()) activeDays.sent(catalog.id, at) },
             progress = progress,
         )

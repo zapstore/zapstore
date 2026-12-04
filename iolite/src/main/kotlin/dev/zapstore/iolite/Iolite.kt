@@ -314,9 +314,10 @@ class Iolite private constructor(
      * Otherwise each stored relay is tried in turn, then [endpoint], so one dead or mistyped address in
      * the catalog's kind 10067 cannot cut the phone off. [useOnion] tries stored Tor endpoints first.
      * [client] is the Zapstore version sent as the `v` query, and [active] is `d`, `dw`, `dm` or `dwm`, sent
-     * as `t`. Empty omits either. [active] goes to the relays in turn until one answers with any HTTP
-     * status, and [onResponse] hears the first answer, so a relay that counted the request is not asked again
-     * and a transport error before any answer is. [progress] hears the download and then the import.
+     * as `t`. Empty omits either. [active] goes to the relays in turn until one answers with HTTP 200 or
+     * 304, and [onResponse] hears that first confirmed answer, so a relay that served the request is not
+     * asked again while a transport error or proxy/server failure (429/5xx) still tries the next relay or
+     * next open. [progress] hears the download and then the import.
      */
     fun syncCatalog(
         catalogId: Long = defaultCatalog().id,
@@ -378,7 +379,7 @@ class Iolite private constructor(
         progress: CatalogProgress = CatalogProgress.NONE,
     ): CatalogSyncResult = withDownload { file ->
         val response = transport.download(url, emptyMap(), file, config.maxCompressedBytes, progress::downloading)
-        onResponse()
+        if (response.status == 200 || response.status == 304) onResponse()
         val body = response.body
         val bytes = if (response.status == 200) file.length() else (body?.size ?: 0).toLong()
         when (response.status) {
