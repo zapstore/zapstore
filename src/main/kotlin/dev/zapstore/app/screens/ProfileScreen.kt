@@ -192,7 +192,6 @@ fun ProfileScreen(
             loading = state.activityLoading,
             canLoadMore = state.activityCanLoadMore,
             profiles = emptyMap(),
-            stackApps = emptyMap(),
             emptyText = noActivity,
             onOpen = { item ->
                 item.app?.let { app -> if (item.comment != null) onCommentClick(app, item.eventId) else onAppClick(app) }

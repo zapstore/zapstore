@@ -115,10 +115,6 @@ object AppConfig {
     val activityQuery: QueryOptions =
         QueryOptions.localAndRemote(commentRelays + zapRelays, RemoteMode.Stream, useAuthorRelays = true, whenSocialOff = socialOff)
 
-    /** The stacks Home's activity feed shows as changed: one shot, refreshed every few minutes. */
-    val activityStacksQuery: QueryOptions =
-        QueryOptions.localAndRemote(stackRelays, RemoteMode.OneShot(), cachedFor = 5.minutes, whenSocialOff = socialOff)
-
     /**
      * One person's activity (their comments and zaps): one shot through their outbox relays and the
      * relays comments and receipts are read from, refreshed every few minutes.

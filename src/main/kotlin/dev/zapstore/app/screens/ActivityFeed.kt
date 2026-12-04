@@ -50,13 +50,11 @@ import dev.zapstore.app.components.ProfileImage
 import dev.zapstore.app.components.shortDisplayName
 import dev.zapstore.app.components.OneLine
 import dev.zapstore.app.components.OneLineScope.shrink
-import dev.zapstore.app.components.StackTile
 import dev.zapstore.app.components.VersionPill
 import dev.zapstore.app.components.versionStatusOf
 import dev.zapstore.iolite.ActivityRecord
 import dev.zapstore.iolite.AppRecord
 import dev.zapstore.iolite.ProfileRecord
-import dev.zapstore.iolite.StackRecord
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import java.util.Locale
@@ -64,8 +62,8 @@ import java.time.Instant
 import java.time.ZoneOffset
 
 /**
- * One entry of an activity list: a comment or a zap on an [app], a [stack] its curator published or
- * changed, or, with neither, a comment on the stack whose page lists it.
+ * One entry of an activity list: a release, comment or zap on an [app], or, with no [app], a comment on
+ * the stack whose page lists it.
  */
 data class ActivityItem(
     val eventId: String,
@@ -74,12 +72,11 @@ data class ActivityItem(
     val app: AppRecord? = null,
     val comment: String? = null,
     val sats: Long? = null,
-    val stack: StackRecord? = null,
     /** A new release of [app], dated by the release; [pubkey] is the app's author. */
     val release: Boolean = false,
 )
 
-/** Which entries Home's Activity lists: releases alone, or releases with comments, zaps and stacks. */
+/** Which entries Home's Activity lists: releases alone, or releases with comments and zaps. */
 enum class ActivityFilter { All, Releases }
 
 /** The app's latest release as an entry. */
@@ -101,9 +98,6 @@ internal fun ActivityRecord.items(apps: Map<String, AppRecord>): List<ActivityIt
     return (noted + zapped).sortedByDescending { it.createdAt }
 }
 
-/** A stack its curator published or last changed, as an entry dated by that event. */
-internal fun StackRecord.activity(): ActivityItem = ActivityItem(eventId, pubkey, updatedAt, stack = this)
-
 /**
  * The entries of an activity section, under a header the caller draws: loading, empty, or the rows. A row
  * opens through [onOpen]. When older entries exist a spinner ends the list, and the caller pages them in as
@@ -114,7 +108,6 @@ internal fun LazyListScope.activityRows(
     loading: Boolean,
     canLoadMore: Boolean,
     profiles: Map<String, ProfileRecord>,
-    stackApps: Map<String, AppRecord>,
     /** Null leaves an empty section blank. */
     emptyText: String?,
     onOpen: (ActivityItem) -> Unit,
@@ -135,7 +128,7 @@ internal fun LazyListScope.activityRows(
                 if (releaseApp != null) {
                     ReleaseRow(item, releaseApp, profiles[item.pubkey], showWho, catalogKeys, onClick = { onOpen(item) }, modifier = modifier)
                 } else {
-                    SocialRow(item, profiles[item.pubkey], stackApps, showWho, onClick = { onOpen(item) }, modifier = modifier)
+                    SocialRow(item, profiles[item.pubkey], showWho, onClick = { onOpen(item) }, modifier = modifier)
                 }
             }
             if (canLoadMore) {
@@ -202,24 +195,22 @@ private fun ReleaseRow(
 }
 
 /**
- * One comment, zap or stack update, led by who did it: "[avatar] <name> on [icon] <app>",
- * "[avatar] <name> zapped [bolt] N sats to [icon] <app>" or "... updated [tile] <stack>" on one line, and a
- * comment's text under it. On a zap the person's name keeps its width and the app's name yields, down to
- * nothing, so a tight line still says who zapped. Zapstore's own keys read "Zapstore", with their avatar; anyone
- * else with no profile name reads as their short npub. On a person's own page ([showWho] false) nobody is named and the
- * verb leads. With no app or stack, the entry belongs to the stack whose page lists it.
+ * One comment or zap, led by who did it: "[avatar] <name> on [icon] <app>" or
+ * "[avatar] <name> zapped [bolt] N sats to [icon] <app>" on one line, and a comment's text under it. On a
+ * zap the person's name keeps its width and the app's name yields, down to nothing, so a tight line still
+ * says who zapped. Zapstore's own keys read "Zapstore", with their avatar; anyone else with no profile name
+ * reads as their short npub. On a person's own page ([showWho] false) nobody is named and the verb leads.
+ * With no app, the entry belongs to the stack whose page lists it.
  */
 @Composable
 private fun SocialRow(
     item: ActivityItem,
     profile: ProfileRecord?,
-    stackApps: Map<String, AppRecord>,
     showWho: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val app = item.app
-    val stack = item.stack
     val byZapstore = showWho && item.pubkey in AppConfig.zapstoreKeys
     val hasAvatar = showWho
     Column(
@@ -238,12 +229,6 @@ private fun SocialRow(
                     Strong(name, Modifier.shrink(rank = 1, min = PERSON_NAME_MIN))
                 }
                 when {
-                    stack != null -> {
-                        Verb(stringResource(if (showWho) R.string.activity_updated else R.string.activity_updated_lead))
-                        Target(stack.name, Modifier.shrink(rank = 0, min = TARGET_MIN)) {
-                            StackTile(stack.appIds, stackApps, size = ACTIVITY_ICON)
-                        }
-                    }
                     app != null -> {
                         if (item.sats != null) {
                             // Someone's own page has no name to lead, so the verb does.
@@ -315,7 +300,7 @@ private fun Avatar(pubkey: String, profile: ProfileRecord?, size: Dp = ACTIVITY_
     }
 }
 
-/** A stack's or app's small icon and its name, cut with an ellipsis when there is no room. */
+/** An app's small icon and its name, cut with an ellipsis when there is no room. */
 @Composable
 private fun Target(name: String, modifier: Modifier = Modifier, icon: @Composable () -> Unit) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(ACTIVITY_GAP), modifier = modifier) {
@@ -354,7 +339,7 @@ private val AgoStyle
 private val AgoTimeStyle
     @Composable get() = MaterialTheme.typography.bodySmall.copy(fontSize = 10.5.sp, lineHeight = 12.75.sp, fontFeatureSettings = "tnum")
 
-/** What was done, in the quieter colour: "by", "to", "on", "updated". */
+/** What was done, in the quieter colour: "by", "to", "on". */
 @Composable
 private fun Verb(text: String, style: TextStyle = MaterialTheme.typography.bodyMedium) {
     Text(text, color = ZapText2, style = style)

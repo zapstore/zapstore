@@ -61,10 +61,8 @@ data class HomeUiState(
     val stacks: List<StackRecord> = emptyList(),
     val stackApps: Map<String, AppRecord> = emptyMap(),
     val stacksCanLoadMore: Boolean = false,
-    /** Newest comments and zaps on catalog apps, with the stacks their curators last changed. */
+    /** Newest releases, comments and zaps on catalog apps. */
     val activity: List<ActivityItem> = emptyList(),
-    /** The apps the tiles of the stacks in [activity] show. */
-    val activityStackApps: Map<String, AppRecord> = emptyMap(),
     val activityCanLoadMore: Boolean = false,
     val activityFilter: ActivityFilter = ActivityFilter.Releases,
     val profiles: Map<String, ProfileRecord> = emptyMap(),
@@ -80,7 +78,7 @@ data class HomeUiState(
 )
 
 /**
- * Home: local search of apps, stacks and developers, Zapstore Community stacks that name a catalog app, and Activity: releases, comments, zaps and changed stacks.
+ * Home: local search of apps, stacks and developers, Zapstore Community stacks that name a catalog app, and Activity: releases, comments and zaps.
  * Every flow here is a SQLite observer and stops with the collector.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -239,38 +237,18 @@ class HomeViewModel(
         if (wanted) commentsFeed else flowOf(ActivityPage(QueryState(emptyList()), canLoadMore = false))
     }
 
-    /**
-     * The stacks their curators published or changed last: public, one per curator, and naming at least one
-     * catalog app, newest first. The web page's Activity does the same with six.
-     */
-    private val changedStacksFeed: Flow<Pair<List<StackRecord>, Map<String, AppRecord>>> =
-        iolite.query(Query.socialStacks(AppConfig.platforms, ACTIVITY_STACKS_READ), AppConfig.activityStacksQuery)
-            .map { state -> state.items.filter { it.apps.isNotEmpty() } }
-            .distinctUntilChanged()
-            .flatMapLatest { stacks ->
-                iolite.observeAppsById(stacks.flatMap(StackRecord::appIds).toSet()).map { apps ->
-                    stacks.filter { stack -> stack.appIds.any(apps::containsKey) }.distinctBy(StackRecord::pubkey).take(ACTIVITY_STACKS) to apps
-                }
-            }
-            .onStart { emit(emptyList<StackRecord>() to emptyMap()) }
-
-    private val changedStacks: Flow<Pair<List<StackRecord>, Map<String, AppRecord>>> = socialActivityWanted.flatMapLatest { wanted ->
-        if (wanted) changedStacksFeed else flowOf(emptyList<StackRecord>() to emptyMap())
-    }
-
     /** The newest release of each app, as entries, newest first. Read locally. */
     private val releases: Flow<List<ActivityItem>> = activityLimit.flatMapLatest { limit ->
         iolite.observeApps(AppFilter(newestRelease = true, limit = limit)).map { apps -> apps.map(AppRecord::releaseActivity) }
     }
 
     /**
-     * Releases, comments, zaps, and changed stacks as one list, newest first, narrowed by the filter. A stack
-     * takes a place in the page like any entry. Releases show at once; the social entries join as they land.
+     * Releases, comments and zaps as one list, newest first, narrowed by the filter. Releases show at
+     * once; the social entries join as they land.
      */
-    private val activity: Flow<ActivityPage> = combine(comments, activityLimit, changedStacks, releases, activityFilter) { page, limit, (stacks, apps), releases, filter ->
-        val social = page.state.items + stacks.map(StackRecord::activity)
+    private val activity: Flow<ActivityPage> = combine(comments, activityLimit, releases, activityFilter) { page, limit, releases, filter ->
         val pool = when (filter) {
-            ActivityFilter.All -> social + releases
+            ActivityFilter.All -> page.state.items + releases
             ActivityFilter.Releases -> releases
         }.sortedByDescending { it.createdAt }
         ActivityPage(
@@ -279,7 +257,6 @@ class HomeViewModel(
                 ActivityFilter.Releases -> releases.size >= limit
                 ActivityFilter.All -> page.canLoadMore || releases.size >= limit || pool.size > limit
             },
-            stackApps = apps,
         )
     }
 
@@ -317,7 +294,6 @@ class HomeViewModel(
             stackApps = stackApps,
             stacksCanLoadMore = ordered.size > stackCap,
             activity = activity.state.items,
-            activityStackApps = activity.stackApps,
             activityCanLoadMore = activity.canLoadMore,
             activityFilter = filter,
             profiles = profiles,
@@ -392,9 +368,6 @@ class HomeViewModel(
         private const val ACTIVITY_READ = 60
         /** Candidates read per entry shown, so a page still fills when some are on apps the catalog hides. */
         private const val ACTIVITY_READ_FACTOR = 3
-        /** Stacks the activity feed shows, one per curator, out of the newest it reads. */
-        private const val ACTIVITY_STACKS = 6
-        private const val ACTIVITY_STACKS_READ = 30
 
         fun factory(iolite: Iolite, settings: DeviceSettings, encodeQuery: (String) -> ByteArray?): ViewModelProvider.Factory = viewModelFactory {
             initializer { HomeViewModel(iolite, settings, createSavedStateHandle(), encodeQuery) }
@@ -407,7 +380,6 @@ internal const val STOP_TIMEOUT_MILLIS = 5_000L
 internal class ActivityPage(
     val state: QueryState<List<ActivityItem>>,
     val canLoadMore: Boolean,
-    val stackApps: Map<String, AppRecord> = emptyMap(),
 )
 
 private data class SearchInput(val submitted: String, val chosen: Set<SearchFact>)

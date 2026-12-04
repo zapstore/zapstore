@@ -210,11 +210,9 @@ fun HomeScreen(
                     loading = !state.ready,
                     canLoadMore = state.activityCanLoadMore,
                     profiles = state.profiles,
-                    stackApps = state.activityStackApps,
                     emptyText = activityEmptyText,
                     onOpen = { item ->
-                        item.stack?.let(onStackClick)
-                            ?: item.app?.let { app -> if (item.comment != null) onCommentClick(app, item.eventId) else onAppClick(app) }
+                        item.app?.let { app -> if (item.comment != null) onCommentClick(app, item.eventId) else onAppClick(app) }
                     },
                     catalogKeys = state.catalogKeys,
                 )
