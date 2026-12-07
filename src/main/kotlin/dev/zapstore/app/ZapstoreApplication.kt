@@ -182,7 +182,6 @@ class ZapstoreApplication : Application() {
             abortTransfers = { network.abortTransfers() },
             catchUpMark = PrefsCatchUpMark(this),
             activeDays = ActiveDays(PrefsActiveMark(this)),
-            countsUsage = { settings.state.value.usageCount },
         )
         catalogGate = catalogGateFlow(iolite, catalogSync, scope)
         // No sync here: a process WorkManager starts runs its own, and coming to the foreground starts one.

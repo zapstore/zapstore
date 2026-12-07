@@ -98,8 +98,6 @@ class CatalogSync(
     private val catchUpMark: CatchUpMark = CatchUpMark.InMemory(),
     /** What Zapstore's catalog is told when Zapstore opens, so its relay can count daily, weekly and monthly users. */
     private val activeDays: ActiveDays = ActiveDays(),
-    /** Whether the user lets Zapstore's catalog count this phone. Off, no open is reported and none skips the cooldown. */
-    private val countsUsage: () -> Boolean = { true },
     private val now: () -> Long = System::currentTimeMillis,
 ) {
     private val mutex = Mutex()
@@ -181,9 +179,8 @@ class CatalogSync(
         return !(opened && withContext(Dispatchers.IO) { reportDue() })
     }
 
-    /** Counting is on and Zapstore's catalog has been neither told nor tried today. Reads the database and preferences. */
+    /** Zapstore's catalog has been neither told nor tried today. Reads the database and preferences. */
     private fun reportDue(): Boolean {
-        if (!countsUsage()) return false
         val key = defaultCatalogKey() ?: return false
         val catalog = backend.catalogs().firstOrNull { it.manifestPubkey == key } ?: return false
         return activeDays.due(catalog.id, now())
@@ -420,9 +417,8 @@ class CatalogSync(
         )
     }
 
-    /** The `t` for an open's sync of Zapstore's catalog [catalogId], empty when counting is off or today is told. Records the attempt. */
+    /** The `t` for an open's sync of Zapstore's catalog [catalogId], empty when today is told. Records the attempt. */
     private fun offerActive(catalogId: Long, at: Long): String {
-        if (!countsUsage()) return ""
         val label = activeDays.label(catalogId, at)
         if (label.isNotEmpty()) activeDays.attempt(catalogId, at)
         return label

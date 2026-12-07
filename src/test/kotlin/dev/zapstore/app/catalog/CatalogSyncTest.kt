@@ -35,7 +35,6 @@ class CatalogSyncTest {
     )
     private val mark = ActiveMark.InMemory()
     private var clock = at("2026-11-18", 9)
-    private var counts = true
 
     @After
     fun stop() = scope.cancel()
@@ -47,7 +46,6 @@ class CatalogSyncTest {
         bundledSnapshot = null,
         pinnedKey = ZAPSTORE_KEY,
         activeDays = ActiveDays(mark),
-        countsUsage = { counts },
         now = { clock },
     )
 
@@ -78,33 +76,6 @@ class CatalogSyncTest {
         runBlocking { sync.sync() }
 
         assertEquals(listOf(Call(1, ""), Call(2, ""), Call(1, ""), Call(2, "")), backend.calls)
-    }
-
-    @Test
-    fun `nothing is sent or skipped when counting is off`() {
-        counts = false
-        val sync = sync()
-        clock = at("2026-11-18", 23) + 55 * 60_000
-        sync.open()
-        backend.calls.clear()
-
-        // Inside the cooldown, a new day is no reason to sync.
-        clock = at("2026-11-19", 0) + 5 * 60_000
-        sync.open()
-
-        assertEquals(emptyList<Call>(), backend.calls)
-        assertNull(mark[1])
-    }
-
-    @Test
-    fun `an open outside the cooldown is not told when counting is off`() {
-        counts = false
-        val sync = sync()
-
-        sync.open()
-
-        assertEquals(listOf(Call(1, ""), Call(2, "")), backend.calls)
-        assertNull(mark.attempted(1))
     }
 
     @Test
