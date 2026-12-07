@@ -46,13 +46,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.zapstore.app.R
-import dev.zapstore.app.ZapActionText
-import dev.zapstore.app.ZapActionTint
-import dev.zapstore.app.ZapBadge
-import dev.zapstore.app.ZapLineStrong
-import dev.zapstore.app.ZapSurface2
-import dev.zapstore.app.ZapSurface4
-import dev.zapstore.app.ZapText2
+import dev.zapstore.app.ZapTheme
 import dev.zapstore.app.screens.Routes
 
 private data class Destination(val route: String, val label: Int, val icon: Int, val tag: String)
@@ -79,6 +73,7 @@ fun ZapNavigationBar(
     modifier: Modifier = Modifier,
     avatar: NavAvatar? = null,
 ) {
+    val colors = ZapTheme.colors
     val animate = animationsEnabled()
     val selectedIndex = destinations.indexOfFirst { it.route == current }.coerceAtLeast(0)
     val slide by animateFloatAsState(
@@ -89,8 +84,8 @@ fun ZapNavigationBar(
     BoxWithConstraints(
         modifier
             .fillMaxWidth()
-            .background(ZapSurface2)
-            .drawBehind { drawLine(ZapLineStrong, Offset.Zero, Offset(size.width, 0f), 1.dp.toPx()) },
+            .background(colors.elevated)
+            .drawBehind { drawLine(colors.lineStrong, Offset.Zero, Offset(size.width, 0f), 1.dp.toPx()) },
     ) {
         val slot = maxWidth / destinations.size
         Box(
@@ -105,7 +100,7 @@ fun ZapNavigationBar(
                     .offset(x = slot * slide + (slot - PILL_WIDTH) / 2)
                     .size(width = PILL_WIDTH, height = PILL_HEIGHT)
                     .clip(RoundedCornerShape(16.dp))
-                    .background(ZapActionTint)
+                    .background(colors.actionTint)
                     .testTag("navIndicator"),
             )
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().fillMaxHeight().selectableGroup()) {
@@ -113,7 +108,7 @@ fun ZapNavigationBar(
                     val selected = destination.route == current
                     val label = stringResource(destination.label)
                     val tint by animateColorAsState(
-                        if (selected) ZapActionText else ZapText2,
+                        if (selected) colors.actionText else colors.text2,
                         if (animate) ZapMotion.base() else snap(),
                         label = "navTint",
                     )
@@ -145,12 +140,13 @@ fun ZapNavigationBar(
 
 @Composable
 private fun NavProfileImage(avatar: NavAvatar, selected: Boolean, tint: Color) {
+    val colors = ZapTheme.colors
     Box(
         contentAlignment = Alignment.Center,
         modifier = Modifier
             .size(ICON_SIZE)
             .clip(CircleShape)
-            .background(ZapSurface4)
+            .background(colors.surface4)
             .testTag("navAvatar"),
     ) {
         Icon(painterResource(R.drawable.ic_nav_person), contentDescription = null, tint = tint, modifier = Modifier.size(18.dp))
@@ -161,7 +157,7 @@ private fun NavProfileImage(avatar: NavAvatar, selected: Boolean, tint: Color) {
             contentDescription = null,
             modifier = Modifier.matchParentSize(),
         )
-        if (selected) Box(Modifier.matchParentSize().border(2.dp, ZapActionText, CircleShape))
+        if (selected) Box(Modifier.matchParentSize().border(2.dp, colors.actionText, CircleShape))
     }
 }
 
@@ -172,7 +168,7 @@ private fun NavCountBadge(count: Int, modifier: Modifier = Modifier) {
         modifier = modifier
             .defaultMinSize(minWidth = 18.dp, minHeight = 18.dp)
             .clip(RoundedCornerShape(9.dp))
-            .background(ZapBadge)
+            .background(ZapTheme.colors.badge)
             .padding(horizontal = 6.dp, vertical = 2.dp),
     ) {
         Text(

@@ -9,7 +9,7 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.Image
+import androidx.compose.material3.Icon
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.em
 import androidx.compose.foundation.background
@@ -46,13 +46,9 @@ import androidx.compose.ui.text.fromHtml
 import androidx.compose.ui.unit.dp
 import dev.zapstore.app.OnboardingStep
 import dev.zapstore.app.R
-import dev.zapstore.app.ZapAction
-import dev.zapstore.app.ZapCanvas
 import dev.zapstore.app.ZapRadius
 import dev.zapstore.app.ZapSpacing
-import dev.zapstore.app.ZapSurface3
-import dev.zapstore.app.ZapText
-import dev.zapstore.app.ZapText2
+import dev.zapstore.app.ZapTheme
 import dev.zapstore.app.components.StatusText
 import dev.zapstore.app.components.ZapButton
 import dev.zapstore.app.components.ZapSegmented
@@ -85,19 +81,21 @@ fun OnboardingScreen(
     val animate = animationsEnabled()
     // System back goes to the slide before. Not while signing in: that moves on by itself when it lands.
     BackHandler(enabled = state.index > 0 && !state.signer.busy, onBack = onBack)
+    val colors = ZapTheme.colors
     Column(
         modifier
             .fillMaxSize()
-            .background(ZapCanvas)
+            .background(colors.canvas)
             .windowInsetsPadding(WindowInsets.systemBars)
             .padding(horizontal = ZapSpacing.space6, vertical = ZapSpacing.space4)
             .testTag("onboarding"),
     ) {
         // The mark and the steps on the left, Skip all on the right.
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
-            Image(
+            Icon(
                 painterResource(R.drawable.ic_mark),
                 contentDescription = null,
+                tint = colors.text,
                 modifier = Modifier.size(width = 20.dp, height = 34.dp).testTag("onboardingLogo"),
             )
             StepIndicator(
@@ -213,18 +211,19 @@ fun OnboardingScreen(
 /** One short bar per step; done and current bars are filled. */
 @Composable
 private fun StepIndicator(index: Int, count: Int, modifier: Modifier = Modifier) {
+    val colors = ZapTheme.colors
     val animate = animationsEnabled()
     Column(modifier, verticalArrangement = Arrangement.spacedBy(ZapSpacing.space1)) {
         Text(
             stringResource(R.string.onboarding_step, index + 1, count),
             style = MaterialTheme.typography.bodySmall,
-            color = ZapText2,
+            color = colors.text2,
             modifier = Modifier.testTag("onboardingCount"),
         )
         Row(horizontalArrangement = Arrangement.spacedBy(ZapSpacing.space1)) {
             repeat(count) { position ->
                 val color by animateColorAsState(
-                    if (position <= index) ZapAction else ZapSurface3,
+                    if (position <= index) colors.action else colors.surface3,
                     if (animate) ZapMotion.base() else snap(),
                     label = "stepBar",
                 )
@@ -242,6 +241,7 @@ private fun StepIndicator(index: Int, count: Int, modifier: Modifier = Modifier)
 /** Paragraphs split on blank lines; `<b>` in the string is bold, in the primary text color. */
 @Composable
 internal fun StepBody(text: String) {
+    val colors = ZapTheme.colors
     Column(verticalArrangement = Arrangement.spacedBy(ZapSpacing.space4)) {
         text.split("\n\n").forEach { paragraph ->
             Text(
@@ -250,12 +250,12 @@ internal fun StepBody(text: String) {
                         append(html)
                         // Emphasis is the title weight with the title's tracking. DM Sans at 700 and a text opsz sets wide.
                         html.spanStyles.filter { it.item.fontWeight == FontWeight.Bold }
-                            .forEach { addStyle(SpanStyle(color = ZapText, fontWeight = FontWeight.SemiBold, letterSpacing = (-0.015).em), it.start, it.end) }
+                            .forEach { addStyle(SpanStyle(color = colors.text, fontWeight = FontWeight.SemiBold, letterSpacing = (-0.015).em), it.start, it.end) }
                     }
                 },
                 // 10% under Body: these are short paragraphs on a screen of their own, not running text.
                 style = MaterialTheme.typography.bodyLarge.copy(fontSize = 15.3.sp, lineHeight = 23.sp),
-                color = ZapText2,
+                color = colors.text2,
             )
         }
     }
@@ -273,11 +273,12 @@ internal fun NetworkPicker(
     modifier: Modifier = Modifier,
     quiet: Boolean = false,
 ) {
+    val colors = ZapTheme.colors
     Column(verticalArrangement = Arrangement.spacedBy(ZapSpacing.space2), modifier = modifier.fillMaxWidth()) {
         Text(
             title,
             style = if (quiet) MaterialTheme.typography.bodySmall else MaterialTheme.typography.titleSmall,
-            color = if (quiet) ZapText2 else ZapText,
+            color = if (quiet) colors.text2 else colors.text,
         )
         ZapSegmented(
             options = listOf(NetworkMode.TorOnly, NetworkMode.DirectOnly),
@@ -289,7 +290,7 @@ internal fun NetworkPicker(
         Text(
             stringResource(if (selected == NetworkMode.TorOnly) R.string.onboarding_tor_body else R.string.onboarding_direct_body),
             style = MaterialTheme.typography.bodySmall,
-            color = ZapText2,
+            color = colors.text2,
             modifier = Modifier.testTag("networkCaption"),
         )
     }

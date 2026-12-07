@@ -28,15 +28,10 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import dev.zapstore.app.R
-import dev.zapstore.app.ZapActionText
-import dev.zapstore.app.ZapLine
 import dev.zapstore.app.ZapRadius
 import dev.zapstore.app.ZapSize
 import dev.zapstore.app.ZapSpacing
-import dev.zapstore.app.ZapSurface1
-import dev.zapstore.app.ZapText
-import dev.zapstore.app.ZapText2
-import dev.zapstore.app.ZapText3
+import dev.zapstore.app.ZapTheme
 import dev.zapstore.app.components.StatusText
 import dev.zapstore.app.components.ZapButton
 import dev.zapstore.app.components.ZapButtonStyle
@@ -70,6 +65,7 @@ internal fun PasteSecretSheet(
     masked: Boolean = true,
     busy: Boolean = false,
 ) {
+    val colors = ZapTheme.colors
     var value by rememberSaveable { mutableStateOf("") }
     ZapSheet(onDismiss, rejectObscuredTouches = true) {
         Column(
@@ -77,15 +73,15 @@ internal fun PasteSecretSheet(
             modifier = Modifier.fillMaxWidth().padding(start = ZapSpacing.space5, end = ZapSpacing.space5, bottom = ZapSpacing.space5),
         ) {
             Text(title, style = MaterialTheme.typography.titleLarge)
-            Text(body, color = ZapText2, style = MaterialTheme.typography.bodyMedium)
+            Text(body, color = colors.text2, style = MaterialTheme.typography.bodyMedium)
             val shape = RoundedCornerShape(ZapRadius.control)
-            val style = MaterialTheme.typography.bodyMedium.copy(color = ZapText)
+            val style = MaterialTheme.typography.bodyMedium.copy(color = colors.text)
             BasicTextField(
                 value = value,
                 onValueChange = { value = it },
                 singleLine = true,
                 textStyle = style,
-                cursorBrush = SolidColor(ZapActionText),
+                cursorBrush = SolidColor(colors.actionText),
                 visualTransformation = if (masked) PasswordVisualTransformation() else VisualTransformation.None,
                 keyboardOptions = KeyboardOptions(
                     keyboardType = if (masked) KeyboardType.Password else KeyboardType.Text,
@@ -94,12 +90,12 @@ internal fun PasteSecretSheet(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(ZapSize.control)
-                    .background(ZapSurface1, shape)
-                    .border(1.dp, ZapLine, shape)
+                    .background(colors.surface1, shape)
+                    .border(1.dp, colors.line, shape)
                     .testTag("${tag}Field"),
                 decorationBox = { inner ->
                     Box(Modifier.padding(horizontal = ZapSpacing.space3), contentAlignment = Alignment.CenterStart) {
-                        if (value.isEmpty()) Text(placeholder, style = style, color = ZapText3)
+                        if (value.isEmpty()) Text(placeholder, style = style, color = colors.text3)
                         inner()
                     }
                 },

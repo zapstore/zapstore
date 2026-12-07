@@ -24,13 +24,10 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.shape.RoundedCornerShape
 import dev.zapstore.app.R
-import dev.zapstore.app.ZapLine
 import dev.zapstore.app.ZapRadius
 import dev.zapstore.app.ZapSize
 import dev.zapstore.app.ZapSpacing
-import dev.zapstore.app.ZapSurface1
-import dev.zapstore.app.ZapText2
-import dev.zapstore.app.ZapText3
+import dev.zapstore.app.ZapTheme
 import dev.zapstore.app.ZapTitle3Style
 import dev.zapstore.app.components.EmptyRow
 import dev.zapstore.app.components.SettingsGroup
@@ -65,7 +62,7 @@ internal fun AppSearchField(
             Icon(
                 painter = painterResource(R.drawable.ic_search),
                 contentDescription = null,
-                tint = ZapText3,
+                tint = ZapTheme.colors.text3,
                 modifier = Modifier.size(18.dp),
             )
         },
@@ -82,7 +79,7 @@ internal fun AppSearchField(
                     Icon(
                         painter = painterResource(R.drawable.ic_close),
                         contentDescription = null,
-                        tint = ZapText3,
+                        tint = ZapTheme.colors.text3,
                         modifier = Modifier.size(16.dp),
                     )
                 }
@@ -114,7 +111,7 @@ internal fun SearchPanel(
             .fillMaxWidth()
             .padding(bottom = ZapSpacing.space4)
             .clip(RoundedCornerShape(ZapRadius.lg))
-            .background(ZapSurface1)
+            .background(ZapTheme.colors.surface1)
             .padding(horizontal = ZapSpacing.space4, vertical = ZapSpacing.space3)
             .testTag("searchPanel"),
     ) {
@@ -206,10 +203,10 @@ internal fun FilterSheet(
             modifier = Modifier.padding(start = ZapSpacing.space4, end = ZapSpacing.space4, bottom = ZapSpacing.space6),
         ) {
             Text(stringResource(R.string.filters), style = ZapTitle3Style)
-            Text(stringResource(R.string.filters_hint), color = ZapText2, style = MaterialTheme.typography.bodyMedium)
+            Text(stringResource(R.string.filters_hint), color = ZapTheme.colors.text2, style = MaterialTheme.typography.bodyMedium)
             SettingsGroup(Modifier.padding(top = ZapSpacing.space2)) {
                 SearchFact.entries.forEachIndexed { index, fact ->
-                    if (index > 0) HorizontalDivider(color = ZapLine)
+                    if (index > 0) HorizontalDivider(color = ZapTheme.colors.line)
                     SwitchRow(
                         title = fact.label(),
                         checked = fact in active,
@@ -218,7 +215,7 @@ internal fun FilterSheet(
                     )
                 }
                 if (hideInstalled != null) {
-                    HorizontalDivider(color = ZapLine)
+                    HorizontalDivider(color = ZapTheme.colors.line)
                     SwitchRow(
                         title = stringResource(R.string.hide_installed),
                         checked = hideInstalled,

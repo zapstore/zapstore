@@ -132,8 +132,10 @@ object ZapMarkdown {
         )
         .build()
 
-    private val cache = object : LinkedHashMap<String, List<MdBlock>>(64, 0.75f, true) {
-        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, List<MdBlock>>?): Boolean = size > 64
+    private data class CacheKey(val value: String, val codeBackground: Color, val linkColor: Color)
+
+    private val cache = object : LinkedHashMap<CacheKey, List<MdBlock>>(64, 0.75f, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<CacheKey, List<MdBlock>>?): Boolean = size > 64
     }
     private val htmlTag = Regex("<[^>]+>")
     private val htmlBreak = Regex("<br\\s*/?>", RegexOption.IGNORE_CASE)
@@ -155,12 +157,19 @@ object ZapMarkdown {
      * or other address reads as that word, so a raw token never shows. Results with neither a callback nor
      * [mentions] are cached.
      */
-    fun blocks(value: String, onOpenUrl: ((String) -> Unit)? = null, mentions: Map<String, String>? = null): List<MdBlock> {
+    fun blocks(
+        value: String,
+        onOpenUrl: ((String) -> Unit)? = null,
+        mentions: Map<String, String>? = null,
+        codeBackground: Color = ZapSurface2,
+        linkColor: Color = ZapActionText,
+    ): List<MdBlock> {
         val cacheable = onOpenUrl == null && mentions == null
-        if (cacheable) synchronized(cache) { cache[value] }?.let { return it }
+        val key = if (cacheable) CacheKey(value, codeBackground, linkColor) else null
+        if (key != null) synchronized(cache) { cache[key] }?.let { return it }
         val out = mutableListOf<MdBlock>()
-        Walker(onOpenUrl, mentions, out).blocks(parser.parse(value), indent = 0, quote = 0)
-        if (cacheable) synchronized(cache) { cache[value] = out }
+        Walker(onOpenUrl, mentions, codeBackground, linkColor, out).blocks(parser.parse(value), indent = 0, quote = 0)
+        if (key != null) synchronized(cache) { cache[key] = out }
         return out
     }
 
@@ -173,9 +182,15 @@ object ZapMarkdown {
     fun plain(value: String, mentions: Map<String, String>? = null): String = parse(value, mentions = mentions).text
 
     /** The whole document as one string: blocks separated by a blank line, list items by a line break. */
-    fun parse(value: String, onOpenUrl: ((String) -> Unit)? = null, mentions: Map<String, String>? = null): AnnotatedString = buildAnnotatedString {
+    fun parse(
+        value: String,
+        onOpenUrl: ((String) -> Unit)? = null,
+        mentions: Map<String, String>? = null,
+        codeBackground: Color = ZapSurface2,
+        linkColor: Color = ZapActionText,
+    ): AnnotatedString = buildAnnotatedString {
         var previous: MdBlock? = null
-        for (block in blocks(value, onOpenUrl, mentions)) {
+        for (block in blocks(value, onOpenUrl, mentions, codeBackground, linkColor)) {
             if (previous != null) {
                 val bothItems = block is MdBlock.Prose && block.marker != null && previous is MdBlock.Prose && previous.marker != null
                 append(if (bothItems) "\n" else "\n\n")
@@ -208,7 +223,13 @@ object ZapMarkdown {
         else -> 14.75.sp
     }
 
-    private class Walker(val onOpenUrl: ((String) -> Unit)?, val mentions: Map<String, String>?, val out: MutableList<MdBlock>) {
+    private class Walker(
+        val onOpenUrl: ((String) -> Unit)?,
+        val mentions: Map<String, String>?,
+        val codeBackground: Color,
+        val linkColor: Color,
+        val out: MutableList<MdBlock>,
+    ) {
         fun blocks(parent: Node, indent: Int, quote: Int) {
             var node = parent.firstChild
             while (node != null) {
@@ -341,7 +362,7 @@ object ZapMarkdown {
                 is TaskListItemMarker -> Unit
                 is SoftLineBreak -> append(' ')
                 is HardLineBreak -> append('\n')
-                is Code -> withStyle(SpanStyle(background = ZapSurface2, fontFeatureSettings = "tnum")) { append(node.literal) }
+                is Code -> withStyle(SpanStyle(background = codeBackground, fontFeatureSettings = "tnum")) { append(node.literal) }
                 is Emphasis -> withStyle(SpanStyle(fontStyle = FontStyle.Italic)) { appendChildren(node, linkify) }
                 is StrongEmphasis -> withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { appendChildren(node, linkify) }
                 is Strikethrough -> withStyle(SpanStyle(textDecoration = TextDecoration.LineThrough)) { appendChildren(node, linkify) }
@@ -400,7 +421,7 @@ object ZapMarkdown {
             withLink(
                 LinkAnnotation.Url(
                     url = url,
-                    styles = TextLinkStyles(style = SpanStyle(color = ZapActionText, textDecoration = TextDecoration.Underline)),
+                    styles = TextLinkStyles(style = SpanStyle(color = linkColor, textDecoration = TextDecoration.Underline)),
                     linkInteractionListener = onOpenUrl?.let { callback ->
                         LinkInteractionListener { link -> (link as? LinkAnnotation.Url)?.url?.takeIf(::isHttpUrl)?.let(callback) }
                     },
@@ -442,15 +463,20 @@ fun MarkdownText(
     mentions: Map<String, String>? = null,
     collapsible: Boolean = false,
     collapsedMaxHeight: Dp = 140.dp,
-    fadeColor: Color = ZapCanvas,
+    fadeColor: Color = ZapTheme.colors.canvas,
     modifier: Modifier = Modifier,
 ) {
+    val colors = ZapTheme.colors
     if (maxLines != Int.MAX_VALUE) {
-        val annotated = remember(value, onOpenUrl, mentions) { ZapMarkdown.parse(value, onOpenUrl, mentions) }
+        val annotated = remember(value, onOpenUrl, mentions, colors.surface2, colors.actionText) {
+            ZapMarkdown.parse(value, onOpenUrl, mentions, colors.surface2, colors.actionText)
+        }
         Text(annotated, color = color, style = style, maxLines = maxLines, overflow = overflow, modifier = modifier)
         return
     }
-    val blocks = remember(value, onOpenUrl, mentions) { ZapMarkdown.blocks(value, onOpenUrl, mentions) }
+    val blocks = remember(value, onOpenUrl, mentions, colors.surface2, colors.actionText) {
+        ZapMarkdown.blocks(value, onOpenUrl, mentions, colors.surface2, colors.actionText)
+    }
     if (!collapsible) {
         MarkdownBlocks(blocks, color, style, modifier)
         return
@@ -496,11 +522,11 @@ fun MarkdownText(
             ) {
                 Text(
                     text = stringResource(R.string.read_more),
-                    color = ZapText,
+                    color = colors.text,
                     style = MaterialTheme.typography.labelMedium,
                     modifier = Modifier
                         .clip(RoundedCornerShape(ZapRadius.full))
-                        .background(ZapSurface2)
+                        .background(colors.surface2)
                         .clickable { expanded = true }
                         .padding(horizontal = 10.dp, vertical = 3.dp),
                 )
@@ -511,6 +537,7 @@ fun MarkdownText(
 
 @Composable
 private fun MarkdownBlocks(blocks: List<MdBlock>, color: Color, style: TextStyle, modifier: Modifier = Modifier) {
+    val colors = ZapTheme.colors
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(ZapSpacing.space2)) {
         blocks.forEach { block ->
             when (block) {
@@ -518,13 +545,13 @@ private fun MarkdownBlocks(blocks: List<MdBlock>, color: Color, style: TextStyle
                 is MdBlock.CodeBlock -> Quoted(block.quote) {
                     Text(
                         block.code,
-                        color = ZapText,
+                        color = colors.text,
                         style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"),
                         softWrap = false,
                         modifier = Modifier
                             .fillMaxWidth()
                             .clip(RoundedCornerShape(ZapRadius.sm))
-                            .background(ZapSurface2)
+                            .background(colors.surface2)
                             .horizontalScroll(rememberScrollState())
                             .padding(ZapSpacing.space3),
                     )
@@ -540,7 +567,7 @@ private fun MarkdownBlocks(blocks: List<MdBlock>, color: Color, style: TextStyle
                         .heightIn(max = 240.dp)
                         .clip(RoundedCornerShape(ZapRadius.sm)),
                 )
-                MdBlock.Rule -> HorizontalDivider(color = ZapLine, modifier = Modifier.padding(vertical = ZapSpacing.space1))
+                MdBlock.Rule -> HorizontalDivider(color = colors.line, modifier = Modifier.padding(vertical = ZapSpacing.space1))
             }
         }
     }
@@ -552,9 +579,10 @@ private fun Quoted(depth: Int, content: @Composable () -> Unit) {
         content()
         return
     }
+    val barColor = ZapTheme.colors.lineStrong
     Row(Modifier.height(IntrinsicSize.Min)) {
         repeat(depth) {
-            Box(Modifier.width(3.dp).fillMaxHeight().background(ZapLineStrong, RoundedCornerShape(ZapRadius.bar)))
+            Box(Modifier.width(3.dp).fillMaxHeight().background(barColor, RoundedCornerShape(ZapRadius.bar)))
             Box(Modifier.width(ZapSpacing.space3))
         }
         Box(Modifier.weight(1f)) { content() }
@@ -563,7 +591,7 @@ private fun Quoted(depth: Int, content: @Composable () -> Unit) {
 
 @Composable
 private fun ProseBlock(block: MdBlock.Prose, color: Color, style: TextStyle) {
-    val textColor = if (block.heading > 0) ZapText else color
+    val textColor = if (block.heading > 0) ZapTheme.colors.text else color
     val textStyle = if (block.heading > 0) style.merge(TextStyle(fontWeight = FontWeight.SemiBold, fontSize = ZapMarkdown.headingStyle(block.heading).fontSize)) else style
     val marker = block.marker
     if (marker == null) {
@@ -578,6 +606,7 @@ private fun ProseBlock(block: MdBlock.Prose, color: Color, style: TextStyle) {
 
 @Composable
 private fun TableBlockView(block: MdBlock.Table, color: Color, style: TextStyle) {
+    val colors = ZapTheme.colors
     val columns = block.header.size
     val widths = remember(block) {
         (0 until columns).map { col ->
@@ -588,16 +617,16 @@ private fun TableBlockView(block: MdBlock.Table, color: Color, style: TextStyle)
     Column(
         Modifier
             .clip(RoundedCornerShape(ZapRadius.sm))
-            .background(ZapSurface1)
+            .background(colors.surface1)
             .horizontalScroll(rememberScrollState()),
     ) {
         (listOf(block.header) + block.rows).forEachIndexed { rowIndex, row ->
-            if (rowIndex > 0) HorizontalDivider(color = ZapLine, modifier = Modifier.width(widths.fold(0.dp) { a, b -> a + b }))
+            if (rowIndex > 0) HorizontalDivider(color = colors.line, modifier = Modifier.width(widths.fold(0.dp) { a, b -> a + b }))
             Row {
                 (0 until columns).forEach { col ->
                     Text(
                         row.getOrNull(col) ?: AnnotatedString(""),
-                        color = if (rowIndex == 0) ZapText else color,
+                        color = if (rowIndex == 0) colors.text else color,
                         style = if (rowIndex == 0) style.merge(TextStyle(fontWeight = FontWeight.SemiBold)) else style,
                         textAlign = block.align.getOrNull(col) ?: TextAlign.Start,
                         modifier = Modifier.width(widths[col]).padding(horizontal = ZapSpacing.space3, vertical = ZapSpacing.space2),

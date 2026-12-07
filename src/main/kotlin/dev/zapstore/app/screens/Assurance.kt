@@ -35,11 +35,8 @@ import androidx.compose.ui.text.withLink
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import dev.zapstore.app.R
-import dev.zapstore.app.ZapActionText
 import dev.zapstore.app.ZapSpacing
-import dev.zapstore.app.ZapText
-import dev.zapstore.app.ZapText2
-import dev.zapstore.app.ZapWarning
+import dev.zapstore.app.ZapTheme
 import dev.zapstore.app.components.InfoRow
 import dev.zapstore.app.components.ProfileImage
 import dev.zapstore.app.components.EvidenceLine
@@ -181,8 +178,9 @@ private fun StandingLine(
     onProfileClick: ((String) -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
+    val colors = ZapTheme.colors
     val at = if (pubkey == null || onProfileClick == null || name.isEmpty()) -1 else text.indexOf(name)
-    val styles = TextLinkStyles(SpanStyle(color = ZapActionText, fontWeight = FontWeight.SemiBold))
+    val styles = TextLinkStyles(SpanStyle(color = colors.actionText, fontWeight = FontWeight.SemiBold))
     val sentence = buildAnnotatedString {
         if (at < 0) {
             append(text)
@@ -200,16 +198,17 @@ private fun StandingLine(
                 modifier = Modifier.size(20.dp),
             )
         } else {
-            Icon(painterResource(R.drawable.ic_unverified), contentDescription = null, tint = ZapWarning, modifier = Modifier.size(20.dp))
+            Icon(painterResource(R.drawable.ic_unverified), contentDescription = null, tint = colors.warning, modifier = Modifier.size(20.dp))
         }
-        Text(sentence, color = ZapText, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f).testTag("authorStatement"))
+        Text(sentence, color = colors.text, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f).testTag("authorStatement"))
     }
 }
 
 /** "Are you the developer? Claim your app": for a listing nobody has claimed, as on the web page. Opens the publishing guide. */
 @Composable
 private fun ClaimInvite(onOpenUrl: (String) -> Unit) {
-    val styles = TextLinkStyles(SpanStyle(color = ZapActionText, fontWeight = FontWeight.SemiBold))
+    val colors = ZapTheme.colors
+    val styles = TextLinkStyles(SpanStyle(color = colors.actionText, fontWeight = FontWeight.SemiBold))
     val prompt = stringResource(R.string.claim_prompt)
     val link = stringResource(R.string.claim_link)
     Text(
@@ -217,7 +216,7 @@ private fun ClaimInvite(onOpenUrl: (String) -> Unit) {
             append("$prompt ")
             withLink(LinkAnnotation.Clickable("claim", styles) { onOpenUrl(CLAIM_URL) }) { append(link) }
         },
-        color = ZapText2,
+        color = colors.text2,
         style = MaterialTheme.typography.bodyMedium,
         modifier = Modifier.testTag("claimInvite"),
     )
@@ -242,6 +241,7 @@ private fun permissionSummary(app: AppRecord): String? {
 @Composable
 internal fun TrustSignals(name: String, trust: TrustUi, onPersonalize: () -> Unit, onOpenUrl: (String) -> Unit, modifier: Modifier = Modifier) {
     if (!trust.hasContent) return
+    val colors = ZapTheme.colors
     Column(verticalArrangement = Arrangement.spacedBy(ZapSpacing.space2), modifier = modifier) {
         if (trust.leaked) {
             EvidenceLine(
@@ -251,7 +251,7 @@ internal fun TrustSignals(name: String, trust: TrustUi, onPersonalize: () -> Uni
                 detail = stringResource(R.string.trust_leaked_body, name),
             )
         }
-        if (trust.youFollow) Text(stringResource(R.string.trust_you_follow, name), color = ZapText, style = MaterialTheme.typography.bodyMedium)
+        if (trust.youFollow) Text(stringResource(R.string.trust_you_follow, name), color = colors.text, style = MaterialTheme.typography.bodyMedium)
         if (trust.followers.isNotEmpty()) {
             PeopleLine(
                 stringResource(if (trust.personal) R.string.trust_followed_by_yours else R.string.trust_followed_by),
@@ -259,7 +259,7 @@ internal fun TrustSignals(name: String, trust: TrustUi, onPersonalize: () -> Uni
             )
         }
         if (trust.zappers.isNotEmpty()) PeopleLine(stringResource(R.string.trust_zapped_by), trust.zappers, trust, onOpenUrl)
-        if (trust.youZapped) Text(stringResource(R.string.trust_you_zapped), color = ZapText, style = MaterialTheme.typography.bodyMedium)
+        if (trust.youZapped) Text(stringResource(R.string.trust_you_zapped), color = colors.text, style = MaterialTheme.typography.bodyMedium)
         TrustNote(name, trust, onPersonalize)
     }
 }
@@ -271,10 +271,11 @@ internal fun TrustSignals(name: String, trust: TrustUi, onPersonalize: () -> Uni
  */
 @Composable
 private fun TrustNote(name: String, trust: TrustUi, onPersonalize: () -> Unit) {
+    val colors = ZapTheme.colors
     val ask = trust.canPersonalize && !trust.personal
     if (!trust.hasSignals && !ask) {
         if (trust.personal) {
-            Text(stringResource(R.string.trust_none, name), color = ZapText2, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag("trustNote"))
+            Text(stringResource(R.string.trust_none, name), color = colors.text2, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag("trustNote"))
         }
         return
     }
@@ -282,7 +283,7 @@ private fun TrustNote(name: String, trust: TrustUi, onPersonalize: () -> Unit) {
     val checking = stringResource(R.string.trust_checking)
     val failed = stringResource(R.string.trust_failed)
     val refresh = stringResource(if (trust.hasSignals) R.string.trust_personalize else R.string.trust_check)
-    val styles = TextLinkStyles(SpanStyle(color = ZapActionText, fontWeight = FontWeight.SemiBold))
+    val styles = TextLinkStyles(SpanStyle(color = colors.actionText, fontWeight = FontWeight.SemiBold))
     val note = buildAnnotatedString {
         if (trust.hasSignals && !trust.leaked) {
             withStyle(SpanStyle(fontStyle = FontStyle.Italic)) { append(disclaimer) }
@@ -297,20 +298,21 @@ private fun TrustNote(name: String, trust: TrustUi, onPersonalize: () -> Unit) {
             }
         }
     }
-    Text(note, color = ZapText2, style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("trustNote"))
+    Text(note, color = colors.text2, style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("trustNote"))
 }
 
-/** A label, then each person as a 20 dp avatar and bold white name that opens their page on npub.world, separated by commas. */
+/** A label, then each person as a 20 dp avatar and bold name that opens their page on npub.world, separated by commas. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun PeopleLine(prefix: String, people: List<TrustPerson>, trust: TrustUi, onOpenUrl: (String) -> Unit) {
+    val colors = ZapTheme.colors
     val body = MaterialTheme.typography.bodyMedium
     FlowRow(
         horizontalArrangement = Arrangement.spacedBy(ZapSpacing.space2),
         verticalArrangement = Arrangement.spacedBy(2.dp),
         itemVerticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(prefix, color = ZapText2, style = body)
+        Text(prefix, color = colors.text2, style = body)
         people.forEachIndexed { index, person ->
             val profile = trust.profiles[person.pubkey]
             val name = if (profile == null && person.name.isNotBlank()) person.name else shortDisplayName(person.pubkey, profile)
@@ -333,9 +335,9 @@ private fun PeopleLine(prefix: String, people: List<TrustPerson>, trust: TrustUi
                         contentDescription = null,
                         modifier = Modifier.size(20.dp).clip(CircleShape),
                     )
-                    Text(name, color = ZapText, fontWeight = FontWeight.SemiBold, style = body, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(name, color = colors.text, fontWeight = FontWeight.SemiBold, style = body, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
-                if (index < people.lastIndex) Text(",", color = ZapText2, style = body)
+                if (index < people.lastIndex) Text(",", color = colors.text2, style = body)
             }
         }
     }

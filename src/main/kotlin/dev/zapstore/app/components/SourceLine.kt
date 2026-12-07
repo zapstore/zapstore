@@ -36,9 +36,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.isSpecified
 import dev.zapstore.app.R
 import dev.zapstore.app.ZapSpacing
-import dev.zapstore.app.ZapText
-import dev.zapstore.app.ZapText2
-import dev.zapstore.app.ZapText3
+import dev.zapstore.app.ZapTheme
 import dev.zapstore.app.screens.downloadLabel
 import dev.zapstore.iolite.AppRecord
 import androidx.compose.ui.res.stringResource
@@ -101,8 +99,8 @@ internal fun SourceLine(
     onClick: (() -> Unit)? = null,
     tag: String? = null,
     style: TextStyle = MaterialTheme.typography.bodySmall,
-    leadColor: androidx.compose.ui.graphics.Color = ZapText3,
-    color: androidx.compose.ui.graphics.Color = ZapText,
+    leadColor: androidx.compose.ui.graphics.Color = ZapTheme.colors.text3,
+    color: androidx.compose.ui.graphics.Color = ZapTheme.colors.text,
 ) {
     val source = installSource(url, whole)
     Row(
@@ -187,8 +185,8 @@ internal fun CatalogFrom(
         fill = false,
         tag = tag,
         style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.5.sp),
-        leadColor = ZapText3,
-        color = ZapText2,
+        leadColor = ZapTheme.colors.text3,
+        color = ZapTheme.colors.text2,
     )
 }
 
@@ -205,8 +203,8 @@ internal fun SentenceWithSource(
     source: String,
     modifier: Modifier = Modifier,
     style: TextStyle = MaterialTheme.typography.bodySmall,
-    color: androidx.compose.ui.graphics.Color = ZapText2,
-    sourceColor: androidx.compose.ui.graphics.Color = ZapText,
+    color: androidx.compose.ui.graphics.Color = ZapTheme.colors.text2,
+    sourceColor: androidx.compose.ui.graphics.Color = ZapTheme.colors.text,
 ) {
     val parts = sentence.split(SOURCE_SLOT, limit = 2)
     if (parts.size < 2) {

@@ -1,15 +1,15 @@
 <resources>
-    <style name="AppTheme" parent="android:style/Theme.Material.NoActionBar">
+    <style name="AppTheme" parent="android:style/Theme.Material.Light.NoActionBar">
         <item name="android:fontFamily">@font/dm_sans</item>
         <item name="android:windowActionModeOverlay">true</item>
-        <item name="android:windowLightStatusBar">false</item>
-        <item name="android:windowLightNavigationBar">false</item>
-        <item name="android:statusBarColor">#100F0D</item>
-        <item name="android:navigationBarColor">#100F0D</item>
-        <item name="android:colorAccent">#3065A6</item>
-        <item name="android:windowBackground">#100F0D</item>
-        <!-- The ray on the app's background gray. The splash holds until Home is complete. Ignored before Android 12. -->
-        <item name="android:windowSplashScreenBackground">#100F0D</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar">true</item>
+        <item name="android:statusBarColor">#F3F0EB</item>
+        <item name="android:navigationBarColor">#F3F0EB</item>
+        <item name="android:colorAccent">#3570B8</item>
+        <item name="android:windowBackground">#F3F0EB</item>
+        <!-- The ray on the light paper background. The splash holds until Home is complete. Ignored before Android 12. -->
+        <item name="android:windowSplashScreenBackground">#F3F0EB</item>
         <item name="android:windowSplashScreenAnimatedIcon">@drawable/splash_ray</item>
     </style>
 </resources>

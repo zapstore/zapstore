@@ -47,11 +47,7 @@ import dev.zapstore.app.R
 import dev.zapstore.app.ZapMarkdown
 import dev.zapstore.app.ZapRadius
 import dev.zapstore.app.ZapSpacing
-import dev.zapstore.app.ZapSurface3
-import dev.zapstore.app.ZapText
-import dev.zapstore.app.ZapText2
-import dev.zapstore.app.ZapText3
-import dev.zapstore.app.ZapVerified
+import dev.zapstore.app.ZapTheme
 import dev.zapstore.app.cdnImageUrl
 import dev.zapstore.app.isHttpUrl
 import dev.zapstore.app.withFontScale
@@ -76,16 +72,17 @@ fun AppIcon(
         remoteReady -> iconUrl?.takeIf(::isHttpUrl)?.let { cdnImageUrl(it, CdnImageVariant.Icon) }
         else -> null
     }
+    val colors = ZapTheme.colors
     Box(
         modifier = modifier
             .size(size)
             .clip(RoundedCornerShape(cornerRadius))
-            .background(ZapSurface3),
+            .background(colors.surface3),
         contentAlignment = Alignment.Center,
     ) {
         Text(
             text = title.take(1).uppercase(),
-            color = ZapText2,
+            color = colors.text2,
             style = if (size >= 56.dp) MaterialTheme.typography.titleLarge else MaterialTheme.typography.titleSmall,
         )
         if (model != null) {
@@ -186,7 +183,7 @@ fun AppRow(
                 } else if (tagline != null) {
                     Text(
                         tagline,
-                        color = ZapText2,
+                        color = ZapTheme.colors.text2,
                         style = MaterialTheme.typography.bodyMedium.copy(lineHeight = 21.25.sp),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
@@ -209,6 +206,7 @@ private fun RowTitleLine(
     author: ProfileRecord?,
     note: String?,
 ) {
+    val colors = ZapTheme.colors
     val titleStyle = MaterialTheme.typography.titleSmall.copy(fontSize = 17.5.sp, lineHeight = 23.25.sp)
     val asideStyle = MaterialTheme.typography.bodySmall
     val name = authorPubkey?.let { shortDisplayName(it, author) }
@@ -216,16 +214,16 @@ private fun RowTitleLine(
     Layout(
         modifier = Modifier.fillMaxWidth().height(ROW_TITLE_LINE.withFontScale()),
         content = {
-            Text(title, color = ZapText, style = titleStyle, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(title, color = colors.text, style = titleStyle, maxLines = 1, overflow = TextOverflow.Ellipsis)
             if (note != null) {
-                Text(note, color = ZapText3, style = asideStyle, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(note, color = colors.text3, style = asideStyle, maxLines = 1, overflow = TextOverflow.Ellipsis)
             } else if (authorPubkey != null) {
-                Text(byWord, color = ZapText2, style = asideStyle)
+                Text(byWord, color = colors.text2, style = asideStyle)
                 Box(
                     Modifier
                         .size(ROW_MARK)
                         .clip(CircleShape)
-                        .background(ZapSurface3)
+                        .background(colors.surface3)
                         .testTag("profile:$authorPubkey"),
                 ) {
                     ProfileImage(
@@ -236,7 +234,7 @@ private fun RowTitleLine(
                         modifier = Modifier.matchParentSize(),
                     )
                 }
-                Text(name.orEmpty(), color = ZapText2, style = asideStyle.copy(fontWeight = FontWeight.SemiBold), maxLines = 1, softWrap = false)
+                Text(name.orEmpty(), color = colors.text2, style = asideStyle.copy(fontWeight = FontWeight.SemiBold), maxLines = 1, softWrap = false)
             }
         },
     ) { measurables, constraints ->
@@ -347,7 +345,7 @@ fun AppDetailHead(
             ) {
                 Text(
                     name,
-                    color = ZapText,
+                    color = ZapTheme.colors.text,
                     // Well over the sheet-title size, so the name leads the page.
                     style = MaterialTheme.typography.titleLarge.copy(fontSize = 27.sp, lineHeight = 32.sp),
                     maxLines = 1,
@@ -380,7 +378,7 @@ fun AppDetailHead(
                     indexed -> {
                         Text(
                             stringResource(R.string.indexed_author),
-                            color = ZapText2,
+                            color = ZapTheme.colors.text2,
                             style = MaterialTheme.typography.bodySmall,
                             maxLines = 1,
                             modifier = Modifier.weight(1f, fill = false).testTag("headIndexed"),

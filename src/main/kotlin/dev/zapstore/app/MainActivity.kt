@@ -31,12 +31,16 @@ import android.os.Build
 import android.Manifest
 import android.content.ClipboardManager
 import android.content.Intent
+import android.content.res.Configuration
 import android.os.Bundle
 import android.provider.Settings
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.SideEffect
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContentTransitionScope
@@ -134,13 +138,20 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
+        val systemDark = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
+        applyEdgeToEdge(zapstore.settings.state.value.themeMode.isDark(systemDark))
         zapstore.account.bridge.attach(this)
         if (savedInstanceState == null) pendingLink.value = intent.deepLink()
         // Recreated (rotation, theme, process restore): the user was already looking at the app, maybe not at Home.
         if (savedInstanceState != null) homeShown = true
         setContent {
-            ZapstoreTheme {
+            val deviceSettings by zapstore.settings.state.collectAsStateWithLifecycle()
+            val darkTheme = deviceSettings.themeMode.isDark(isSystemInDarkTheme())
+            DisposableEffect(darkTheme) {
+                applyEdgeToEdge(darkTheme)
+                onDispose {}
+            }
+            ZapstoreTheme(darkTheme = darkTheme) {
                 Surface(
                     modifier = Modifier
                         .fillMaxSize()
@@ -174,6 +185,17 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         intent.deepLink()?.let { pendingLink.value = it }
+    }
+
+    /** Keeps status and navigation bar icons legible against whichever theme Zapstore is actually drawing. */
+    private fun applyEdgeToEdge(darkTheme: Boolean) {
+        val style = if (darkTheme) {
+            SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
+        } else {
+            SystemBarStyle.light(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT)
+        }
+        enableEdgeToEdge(statusBarStyle = style, navigationBarStyle = style)
+        window.isNavigationBarContrastEnforced = false
     }
 
     /**
@@ -314,12 +336,12 @@ class MainActivity : ComponentActivity() {
                 // last thing on screen: the catalog screen as it was, or the plain canvas.
                 content()
                 if (!homeShown && !coverExpired && !splashCovers) {
-                    Box(Modifier.fillMaxSize().background(ZapCanvas).pointerInput(Unit) { detectTapGestures { } }) {
+                    Box(Modifier.fillMaxSize().background(ZapTheme.colors.canvas).pointerInput(Unit) { detectTapGestures { } }) {
                         lastGate?.let { CatalogGateScreen(it, {}, {}, {}, {}, {}) }
                     }
                 }
             }
-            else -> Box(Modifier.fillMaxSize().background(ZapCanvas))
+            else -> Box(Modifier.fillMaxSize().background(ZapTheme.colors.canvas))
         }
     }
 
@@ -433,7 +455,7 @@ class MainActivity : ComponentActivity() {
             LocalSocial provides social,
         ) {
         Scaffold(
-            containerColor = ZapCanvas,
+            containerColor = ZapTheme.colors.canvas,
             bottomBar = { ZapNavigationBar(currentTab, updateCount, selectTab, avatar = navAvatar) },
         ) { inner ->
         NavHost(
@@ -545,12 +567,12 @@ class MainActivity : ComponentActivity() {
                     onSync = settingsModel::sync,
                     onWipe = settingsModel::wipe,
                     onSignOut = settingsModel::signOut,
+                    onThemeModeChange = settingsModel::setThemeMode,
                     onUpdateIntervalChange = settingsModel::setUpdateInterval,
                     onSyncIntervalChange = settingsModel::setSyncInterval,
                     onAnyNetworkChange = settingsModel::setAnyNetwork,
                     onOpenDiagnostics = { navController.navigate(Routes.DIAGNOSTICS) },
                     onBugReportsChange = settingsModel::setBugReports,
-                    onUsageCountChange = settingsModel::setUsageCount,
                     onSocialChange = settingsModel::setSocial,
                     onBackUpKey = settingsModel::backUpKey,
                     onRestoreFromSigner = settingsModel::restoreFromSigner,
@@ -576,7 +598,7 @@ class MainActivity : ComponentActivity() {
                     onOpenUrl = ::openUrl,
                     modifier = Modifier
                         .fillMaxSize()
-                        .background(ZapCanvas)
+                        .background(ZapTheme.colors.canvas)
                         .windowInsetsPadding(WindowInsets.safeDrawing)
                         .verticalScroll(rememberScrollState())
                         .padding(top = ZapSpacing.space2, bottom = ZapSpacing.space8),

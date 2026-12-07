@@ -25,10 +25,7 @@ import androidx.compose.ui.unit.dp
 import dev.zapstore.app.R
 import dev.zapstore.app.ZapRadius
 import dev.zapstore.app.ZapSpacing
-import dev.zapstore.app.ZapSurface1
-import dev.zapstore.app.ZapText
-import dev.zapstore.app.ZapText2
-import dev.zapstore.app.ZapVerified
+import dev.zapstore.app.ZapTheme
 
 /**
  * Says which apps Zapstore updated in the background, above the Updates section, where those apps
@@ -36,22 +33,23 @@ import dev.zapstore.app.ZapVerified
  */
 @Composable
 fun AwayUpdatedNotice(names: List<String>, onDismiss: () -> Unit, modifier: Modifier = Modifier) {
+    val colors = ZapTheme.colors
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(ZapSpacing.space3),
         modifier = modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(ZapRadius.md))
-            .background(ZapSurface1)
+            .background(colors.surface1)
             .padding(start = ZapSpacing.space4, top = ZapSpacing.space2, bottom = ZapSpacing.space2, end = ZapSpacing.space1)
             .testTag("awayUpdated"),
     ) {
-        Icon(painterResource(R.drawable.ic_check), contentDescription = null, tint = ZapVerified, modifier = Modifier.size(20.dp))
+        Icon(painterResource(R.drawable.ic_check), contentDescription = null, tint = colors.verified, modifier = Modifier.size(20.dp))
         Column(Modifier.weight(1f)) {
-            Text(pluralStringResource(R.plurals.away_updated_title, names.size, names.size), color = ZapText, style = MaterialTheme.typography.titleSmall)
+            Text(pluralStringResource(R.plurals.away_updated_title, names.size, names.size), color = colors.text, style = MaterialTheme.typography.titleSmall)
             Text(
                 names.joinToString(", "),
-                color = ZapText2,
+                color = colors.text2,
                 style = MaterialTheme.typography.bodyMedium,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
@@ -59,7 +57,7 @@ fun AwayUpdatedNotice(names: List<String>, onDismiss: () -> Unit, modifier: Modi
             )
         }
         IconButton(onClick = onDismiss, modifier = Modifier.testTag("dismissAwayUpdated")) {
-            Icon(painterResource(R.drawable.ic_close), contentDescription = stringResource(R.string.close), tint = ZapText2, modifier = Modifier.size(18.dp))
+            Icon(painterResource(R.drawable.ic_close), contentDescription = stringResource(R.string.close), tint = colors.text2, modifier = Modifier.size(18.dp))
         }
     }
 }

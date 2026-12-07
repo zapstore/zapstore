@@ -531,9 +531,9 @@
     <string name="onboarding_continue">Continue</string>
     <string name="onboarding_not_now">Not now</string>
     <string name="onboarding_privacy_title">Welcome to the most private app store</string>
-    <string name="onboarding_privacy_body">&lt;b&gt;No account needed.&lt;/b&gt; Sign in only matters if you want to take part in the conversation.\n\n&lt;b&gt;Search and update checks run on your device&lt;/b&gt;, so nobody sees what you look for or which apps you have installed.\n\n&lt;b&gt;One anonymous count a day.&lt;/b&gt; The first open each day tells Zapstore\'s catalog server, which keeps only daily totals. Turn it off in Settings.</string>
+    <string name="onboarding_privacy_body">&lt;b&gt;No account needed.&lt;/b&gt; Sign in only matters if you want to take part in the conversation.\n\n&lt;b&gt;Search and update checks run on your device&lt;/b&gt;, so nobody sees what you look for or which apps you have installed.</string>
     <string name="onboarding_upgraded_title">Welcome to the new Zapstore</string>
-    <string name="onboarding_upgraded_body">&lt;b&gt;Rebuilt from scratch.&lt;/b&gt; Your bookmarks, settings, Amber and wallet come along after the first sync. Something missing? Connect Amber and restore from your backup.\n\n&lt;b&gt;Search and update checks run on your device&lt;/b&gt;, so nobody sees what you look for or which apps you have installed.\n\n&lt;b&gt;One anonymous count a day.&lt;/b&gt; The first open each day tells Zapstore\'s catalog server, which keeps only daily totals. Turn it off in Settings.</string>
+    <string name="onboarding_upgraded_body">&lt;b&gt;Rebuilt from scratch.&lt;/b&gt; Your bookmarks, settings, Amber and wallet come along after the first sync. Something missing? Connect Amber and restore from your backup.\n\n&lt;b&gt;Search and update checks run on your device&lt;/b&gt;, so nobody sees what you look for or which apps you have installed.</string>
     <string name="onboarding_network_title">How should Zapstore connect?</string>
     <string name="onboarding_tor_body">Hides your IP address from the catalog and download servers. Downloads are slower.</string>
     <string name="onboarding_direct_body">Faster. Recommended if you use a VPN. The servers see your IP address.</string>
@@ -574,6 +574,8 @@
     <string name="gate_restore_failed">Could not restore the catalog. Check your connection and try again.</string>
     <string name="bug_reports">Send anonymous bug reports</string>
     <string name="bug_reports_hint">Crashes and errors, encrypted to the Zapstore team and sent from a one-time key. No account, no device ID.</string>
-    <string name="usage_count">Count this phone in daily usage totals</string>
-    <string name="usage_count_hint">Once a day, Zapstore\'s own catalog server learns that the app was opened. It keeps only daily totals, with no account or device ID.</string>
+    <string name="theme">Theme</string>
+    <string name="theme_system">System</string>
+    <string name="theme_light">Light</string>
+    <string name="theme_dark">Dark</string>
 </resources>

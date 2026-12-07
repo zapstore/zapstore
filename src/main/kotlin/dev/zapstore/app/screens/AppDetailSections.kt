@@ -1,7 +1,6 @@
 package dev.zapstore.app.screens
 
 import androidx.compose.ui.unit.sp
-import dev.zapstore.app.ZapWarning
 import androidx.compose.ui.semantics.Role
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.getValue
@@ -17,7 +16,6 @@ import androidx.compose.material3.Icon
 import dev.zapstore.app.ZapRadius
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.foundation.shape.RoundedCornerShape
-import dev.zapstore.app.ZapText3
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -36,7 +34,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import dev.zapstore.app.ZapActionText
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -48,12 +45,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.zapstore.app.MarkdownText
 import dev.zapstore.app.R
-import dev.zapstore.app.ZapLine
-import dev.zapstore.app.ZapSurface1
 import dev.zapstore.app.ZapSpacing
-import dev.zapstore.app.ZapSurface3
-import dev.zapstore.app.ZapText
-import dev.zapstore.app.ZapText2
+import dev.zapstore.app.ZapTheme
 import dev.zapstore.app.components.BadgeTone
 import dev.zapstore.app.components.EmptyRow
 import dev.zapstore.app.components.EvidenceCard
@@ -77,7 +70,6 @@ import java.text.NumberFormat
 import java.util.Date
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import dev.zapstore.app.ZapCanvas
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.foundation.layout.offset
@@ -151,6 +143,7 @@ internal fun ReleaseAndSecurityCard(
     onOpen: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val colors = ZapTheme.colors
     EvidenceCard(
         stringResource(R.string.release_title),
         modifier.fillMaxWidth(),
@@ -161,7 +154,7 @@ internal fun ReleaseAndSecurityCard(
             Icon(
                 painterResource(R.drawable.ic_unfold_more),
                 contentDescription = stringResource(R.string.card_more_details),
-                tint = ZapText3,
+                tint = colors.text3,
                 modifier = Modifier.size(22.dp),
             )
         },
@@ -176,14 +169,14 @@ internal fun ReleaseAndSecurityCard(
             val status = versionStatus?.let { stringResource(it.label) }
             Text(
                 listOfNotNull(formatDate(app.releasedAt), status).joinToString(" · "),
-                color = ZapText2,
+                color = colors.text2,
                 style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f),
             )
         }
-        HorizontalDivider(color = ZapLine, modifier = Modifier.padding(vertical = ZapSpacing.space1))
+        HorizontalDivider(color = colors.line, modifier = Modifier.padding(vertical = ZapSpacing.space1))
         Column(verticalArrangement = Arrangement.spacedBy(ZapSpacing.space3), modifier = Modifier.fillMaxWidth()) {
             val flags = if (app.hasSecurityCard()) app.flagLabels() else emptyList()
             val unclaimed = app.byline != AppByline.Verified
@@ -204,7 +197,7 @@ internal fun ReleaseAndSecurityCard(
                 FactPills(app.factPills())
                 SecurityProse(app, onOpenUrl, brief = true)
             } else {
-                Text(stringResource(R.string.no_security_report), color = ZapText2, style = MaterialTheme.typography.bodyMedium)
+                Text(stringResource(R.string.no_security_report), color = colors.text2, style = MaterialTheme.typography.bodyMedium)
             }
         }
     }
@@ -249,7 +242,7 @@ internal fun SecurityVerdict(app: AppRecord, onOpenUrl: (String) -> Unit) {
             Column(verticalArrangement = Arrangement.spacedBy(ZapSpacing.space2), modifier = Modifier.testTag("securityFlags")) {
                 flags.forEach { (label, note) ->
                     ZapBadge(label, BadgeTone.Warning, emoji = WARNING_SIGN)
-                    if (note.isNotBlank()) Text(note, color = ZapText2, style = MaterialTheme.typography.bodyMedium)
+                    if (note.isNotBlank()) Text(note, color = ZapTheme.colors.text2, style = MaterialTheme.typography.bodyMedium)
                 }
             }
         }
@@ -276,10 +269,10 @@ internal fun PermissionsList(app: AppRecord) {
                 Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(ZapRadius.md))
-                    .background(ZapSurface1),
+                    .background(ZapTheme.colors.surface1),
             ) {
                 lines.forEachIndexed { index, line ->
-                    if (index > 0) HorizontalDivider(color = ZapLine)
+                    if (index > 0) HorizontalDivider(color = ZapTheme.colors.line)
                     PermissionRow(line)
                 }
             }
@@ -326,13 +319,14 @@ internal fun FactPills(pills: List<FactPill>) {
 /** The written report. On the page card ([brief]) it is cut short; the full report holds the rest. */
 @Composable
 private fun SecurityProse(app: AppRecord, onOpenUrl: (String) -> Unit, brief: Boolean = false) {
+    val colors = ZapTheme.colors
     if (app.securityWarnings.isNotBlank()) {
         app.securityWarnings.lineSequence().map { it.trim().removePrefix("⚠️").removePrefix("⚠").trim() }
             .filter { it.isNotEmpty() }
             .forEach {
                 Text(
                     it,
-                    color = ZapText,
+                    color = colors.text,
                     style = MaterialTheme.typography.bodyMedium,
                     maxLines = if (brief) 2 else Int.MAX_VALUE,
                     overflow = TextOverflow.Ellipsis,
@@ -342,7 +336,7 @@ private fun SecurityProse(app: AppRecord, onOpenUrl: (String) -> Unit, brief: Bo
     if (app.securityBody.isNotBlank()) {
         MarkdownText(
             value = app.securityBody,
-            color = ZapText2,
+            color = colors.text2,
             style = MaterialTheme.typography.bodyMedium,
             maxLines = if (brief) 3 else Int.MAX_VALUE,
             overflow = TextOverflow.Ellipsis,
@@ -353,6 +347,7 @@ private fun SecurityProse(app: AppRecord, onOpenUrl: (String) -> Unit, brief: Bo
 
 @Composable
 private fun PermissionRow(line: PermissionLine) {
+    val colors = ZapTheme.colors
     val says = line.does?.takeIf { it != line.label }
     Column(
         verticalArrangement = Arrangement.spacedBy(ZapSpacing.space2),
@@ -362,11 +357,11 @@ private fun PermissionRow(line: PermissionLine) {
             ZapBadge(line.label ?: line.id.orEmpty(), BadgeTone.Neutral)
             // The Android name for anyone who wants to look it up.
             line.id?.takeIf { it != line.label }?.let {
-                Text(it, color = ZapText3, style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 0.sp), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(it, color = colors.text3, style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 0.sp), maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
-        says?.let { Text(it, color = ZapText, style = MaterialTheme.typography.bodyMedium) }
-        if (line.note.isNotBlank()) Text(line.note, color = ZapText2, style = MaterialTheme.typography.bodySmall)
+        says?.let { Text(it, color = colors.text, style = MaterialTheme.typography.bodyMedium) }
+        if (line.note.isNotBlank()) Text(line.note, color = colors.text2, style = MaterialTheme.typography.bodySmall)
     }
 }
 
@@ -382,6 +377,7 @@ internal fun ZapRow(
     modifier: Modifier = Modifier,
     onZap: (() -> Unit)? = null,
 ) {
+    val colors = ZapTheme.colors
     var listing by rememberSaveable { mutableStateOf(false) }
     Row(
         verticalAlignment = Alignment.CenterVertically,
@@ -403,7 +399,7 @@ internal fun ZapRow(
                             R.string.zap_support,
                             shortDisplayName(recipient.pubkey, summary.profiles[recipient.pubkey]),
                         ),
-                        color = ZapText2,
+                        color = colors.text2,
                         style = MaterialTheme.typography.bodyMedium,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
@@ -414,7 +410,7 @@ internal fun ZapRow(
             if (summary.loading) {
                 CircularProgressIndicator(
                     modifier = Modifier.size(10.dp).testTag("zapsLoading"),
-                    color = ZapText,
+                    color = colors.text,
                     strokeWidth = 2.5.dp,
                 )
             }
@@ -425,7 +421,7 @@ internal fun ZapRow(
                 onClick = zap,
                 style = ZapButtonStyle.Tonal,
                 icon = R.drawable.ic_bolt,
-                iconTint = ZapWarning,
+                iconTint = colors.warning,
                 modifier = Modifier.testTag("zapOpen"),
             )
         }
@@ -498,6 +494,7 @@ private fun stacksZapperFace(profile: ProfileRecord?): Boolean =
  */
 @Composable
 private fun ZappersSummary(summary: ZapSummary, onClick: () -> Unit) {
+    val colors = ZapTheme.colors
     val total = pluralStringResource(R.plurals.zap_total, summary.totalSats.coerceIn(0, Int.MAX_VALUE.toLong()).toInt(), compactSats(summary.totalSats))
     val stacked = stackedZappers(summary.zappers, summary.profiles)
     val aside = MaterialTheme.typography.bodySmall
@@ -514,7 +511,7 @@ private fun ZappersSummary(summary: ZapSummary, onClick: () -> Unit) {
         Row(horizontalArrangement = Arrangement.spacedBy(ZapSpacing.space1)) {
             Text(
                 total,
-                color = ZapText,
+                color = colors.text,
                 style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold, fontFeatureSettings = "tnum"),
                 maxLines = 1,
                 softWrap = false,
@@ -523,7 +520,7 @@ private fun ZappersSummary(summary: ZapSummary, onClick: () -> Unit) {
             if (stacked.isNotEmpty()) {
                 Text(
                     stringResource(R.string.zap_from),
-                    color = ZapText2,
+                    color = colors.text2,
                     style = aside,
                     maxLines = 1,
                     softWrap = false,
@@ -545,19 +542,20 @@ private fun ZappersSummary(summary: ZapSummary, onClick: () -> Unit) {
 /** The face behind the stack when more zappers exist than faces shown: a circle of the same size holding `…`. */
 @Composable
 private fun MoreFace(more: Int) {
+    val colors = ZapTheme.colors
     val description = pluralStringResource(R.plurals.zappers_more, more, more)
     Box(
         contentAlignment = Alignment.Center,
         modifier = Modifier
             .fillMaxSize()
-            .background(ZapCanvas, CircleShape)
+            .background(colors.canvas, CircleShape)
             .padding(2.dp * 0.9f)
             .clip(CircleShape)
-            .background(ZapSurface3)
+            .background(colors.surface3)
             .semantics { contentDescription = description }
             .testTag("zappersMore"),
     ) {
-        Icon(painterResource(R.drawable.ic_more), contentDescription = null, tint = ZapText2, modifier = Modifier.size(14.dp))
+        Icon(painterResource(R.drawable.ic_more), contentDescription = null, tint = colors.text2, modifier = Modifier.size(14.dp))
     }
 }
 
@@ -573,6 +571,7 @@ private fun StackedFaces(
     zapperCount: Int,
     modifier: Modifier = Modifier,
 ) {
+    val colors = ZapTheme.colors
     SubcomposeLayout(modifier) { constraints ->
         val face = stackedFace.roundToPx()
         val preferredStep = (stackedFace + stackedOverlap).roundToPx().coerceAtLeast(1)
@@ -592,10 +591,10 @@ private fun StackedFaces(
                     Box(
                         Modifier
                             .fillMaxSize()
-                            .background(if (i == 0) ZapWarning else ZapCanvas, CircleShape)
+                            .background(if (i == 0) colors.warning else colors.canvas, CircleShape)
                             .padding(2.dp * 0.9f)
                             .clip(CircleShape)
-                            .background(ZapSurface3),
+                            .background(colors.surface3),
                     ) {
                         ProfileImage(
                             pubkey = zapper.pubkey,
@@ -621,6 +620,7 @@ private fun StackedFaces(
 /** Every zapper the summary holds, biggest first; each row opens the profile. */
 @Composable
 private fun ZappersSheet(summary: ZapSummary, onProfileClick: (String) -> Unit, onDismiss: () -> Unit) {
+    val colors = ZapTheme.colors
     ZapSheet(onDismiss) {
         Column(
             modifier = Modifier
@@ -645,7 +645,7 @@ private fun ZappersSheet(summary: ZapSummary, onProfileClick: (String) -> Unit, 
                         .clickable(role = Role.Button) { onProfileClick(zapper.pubkey) }
                         .testTag("zapper:${zapper.pubkey}"),
                 ) {
-                    Box(Modifier.size(ZapSpacing.space8).clip(CircleShape).background(ZapSurface3)) {
+                    Box(Modifier.size(ZapSpacing.space8).clip(CircleShape).background(colors.surface3)) {
                         ProfileImage(
                             pubkey = zapper.pubkey,
                             pictureUrl = profile?.picture,
@@ -656,7 +656,7 @@ private fun ZappersSheet(summary: ZapSummary, onProfileClick: (String) -> Unit, 
                     }
                     Text(
                         shortDisplayName(zapper.pubkey, profile),
-                        color = ZapText,
+                        color = colors.text,
                         style = MaterialTheme.typography.bodyLarge,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
@@ -664,7 +664,7 @@ private fun ZappersSheet(summary: ZapSummary, onProfileClick: (String) -> Unit, 
                     )
                     Text(
                         pluralStringResource(R.plurals.zap_total, zapper.sats.coerceIn(0, Int.MAX_VALUE.toLong()).toInt(), compactSats(zapper.sats)),
-                        color = ZapText2,
+                        color = colors.text2,
                         style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum"),
                         maxLines = 1,
                     )
@@ -674,7 +674,7 @@ private fun ZappersSheet(summary: ZapSummary, onProfileClick: (String) -> Unit, 
             if (more > 0) {
                 Text(
                     pluralStringResource(R.plurals.zappers_more, more, more),
-                    color = ZapText3,
+                    color = colors.text3,
                     style = MaterialTheme.typography.bodySmall,
                     modifier = Modifier.padding(top = ZapSpacing.space2),
                 )

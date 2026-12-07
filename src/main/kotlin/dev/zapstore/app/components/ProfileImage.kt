@@ -27,7 +27,7 @@ import dev.zapstore.app.CdnImageVariant
 import dev.zapstore.app.ZapstoreApplication
 import dev.zapstore.app.cdnImageUrl
 import dev.zapstore.app.isHttpUrl
-import dev.zapstore.app.ZapSurface3
+import dev.zapstore.app.ZapTheme
 import dev.zapstore.app.profileCdnUrl
 
 /**
@@ -100,7 +100,7 @@ fun ProfileImage(
 @Composable
 fun KeyAvatar(pubkey: String, modifier: Modifier = Modifier) {
     val bytes = remember(pubkey) { pubkey.chunked(2).mapNotNull { it.toIntOrNull(16) } }
-    Canvas(modifier.background(ZapSurface3)) {
+    Canvas(modifier.background(ZapTheme.colors.surface3)) {
         if (bytes.size < 8) return@Canvas
         val hue = (bytes[0] * 256 + bytes[1]) % 360
         // The second hue sits 40 to 100 degrees away: near enough to blend, far enough to read as a gradient.

@@ -33,12 +33,9 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.zapstore.app.R
-import dev.zapstore.app.ZapCanvas
 import dev.zapstore.app.ZapRadius
 import dev.zapstore.app.ZapSpacing
-import dev.zapstore.app.ZapSurface1
-import dev.zapstore.app.ZapSurface2
-import dev.zapstore.app.ZapText2
+import dev.zapstore.app.ZapTheme
 import dev.zapstore.app.ZapTitle3Style
 import dev.zapstore.iolite.AppRecord
 import dev.zapstore.iolite.StackRecord
@@ -48,7 +45,14 @@ import dev.zapstore.iolite.StackRecord
  * covers half of the one behind it, to the right and above. A canvas ring keeps them from melting together.
  */
 @Composable
-fun StackTile(appIds: List<String>, apps: Map<String, AppRecord>, size: Dp, modifier: Modifier = Modifier) {
+fun StackTile(
+    appIds: List<String>,
+    apps: Map<String, AppRecord>,
+    size: Dp,
+    modifier: Modifier = Modifier,
+    ringColor: androidx.compose.ui.graphics.Color = ZapTheme.colors.canvas,
+) {
+    val colors = ZapTheme.colors
     val (known, unknown) = appIds.partition(apps::containsKey)
     val shown = (known + unknown).take(4)
     val icon = size * if (shown.size == 1) STACK_LONE_FRACTION else STACK_ICON_FRACTION
@@ -57,7 +61,7 @@ fun StackTile(appIds: List<String>, apps: Map<String, AppRecord>, size: Dp, modi
             modifier
                 .size(icon)
                 .clip(RoundedCornerShape(icon * ZapRadius.appTileFraction))
-                .background(ZapSurface2),
+                .background(colors.surface2),
         )
         return
     }
@@ -82,7 +86,7 @@ fun StackTile(appIds: List<String>, apps: Map<String, AppRecord>, size: Dp, modi
                             x = step * slot.col + if (slot.row == 0) topShift else 0.dp,
                             y = step * slot.row + if (slot.col == 0) leftDrop else 0.dp,
                         )
-                        .border(1.dp, ZapCanvas, RoundedCornerShape(icon * ZapRadius.appTileFraction)),
+                        .border(1.dp, ringColor, RoundedCornerShape(icon * ZapRadius.appTileFraction)),
                 )
             }
     }
@@ -222,6 +226,7 @@ internal fun StackFace(
     flushStart: Boolean = false,
     plate: Boolean = false,
 ) {
+    val colors = ZapTheme.colors
     Row(
         verticalAlignment = if (head) Alignment.Top else Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(ZapSpacing.space3),
@@ -229,7 +234,7 @@ internal fun StackFace(
             .fillMaxWidth()
             .fillMaxHeight()
             .clip(RoundedCornerShape(ZapRadius.md))
-            .then(if (plate) Modifier.background(ZapSurface1) else Modifier)
+            .then(if (plate) Modifier.background(colors.surface1) else Modifier)
             .then(onClick?.let { Modifier.clickable(onClick = it) } ?: Modifier)
             .then(if (plate) Modifier.padding(StackShelfPadding) else Modifier.padding(vertical = verticalPadding)),
     ) {
@@ -244,7 +249,7 @@ internal fun StackFace(
                 else -> Alignment.Center
             },
         ) {
-            StackTile(appIds, apps, size = tile)
+            StackTile(appIds, apps, size = tile, ringColor = if (plate) colors.surface1 else colors.canvas)
         }
         val titleStyle = when {
             head -> ZapTitle3Style
@@ -278,14 +283,14 @@ internal fun StackFace(
             if (!supporting.isNullOrBlank()) {
                 Text(
                     supporting,
-                    color = ZapText2,
+                    color = colors.text2,
                     style = if (plate) MaterialTheme.typography.bodySmall else MaterialTheme.typography.bodyMedium,
                     maxLines = if (plate) 1 else 2,
                     overflow = TextOverflow.Ellipsis,
                 )
             }
             if (byline != null) {
-                Text(byline, color = ZapText2, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(byline, color = colors.text2, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
         onShare?.let { ShareButton(it) }

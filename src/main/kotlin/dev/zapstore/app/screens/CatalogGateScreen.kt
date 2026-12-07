@@ -26,12 +26,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import dev.zapstore.app.R
-import dev.zapstore.app.ZapAction
-import dev.zapstore.app.ZapCanvas
 import dev.zapstore.app.ZapSpacing
-import dev.zapstore.app.ZapSurface3
-import dev.zapstore.app.ZapText
-import dev.zapstore.app.ZapText2
+import dev.zapstore.app.ZapTheme
 import dev.zapstore.app.catalog.CatalogGate
 import dev.zapstore.app.catalog.SyncPhase
 import dev.zapstore.app.components.StatusText
@@ -79,7 +75,7 @@ fun CatalogGateScreen(
     Column(
         modifier
             .fillMaxSize()
-            .background(ZapCanvas)
+            .background(ZapTheme.colors.canvas)
             .windowInsetsPadding(WindowInsets.systemBars)
             .padding(horizontal = ZapSpacing.space6, vertical = ZapSpacing.space4)
             .testTag("catalogGate"),
@@ -190,18 +186,19 @@ private fun Progress(gate: CatalogGate.Loading, mode: NetworkMode) {
     } else {
         null
     }
+    val colors = ZapTheme.colors
     Column(verticalArrangement = Arrangement.spacedBy(ZapSpacing.space2), modifier = Modifier.testTag("gateProgress")) {
         val modifier = Modifier.fillMaxWidth()
         val fraction = gate.fraction
         when {
-            fraction != null -> LinearProgressIndicator(progress = { fraction }, modifier = modifier, color = ZapAction, trackColor = ZapSurface3)
+            fraction != null -> LinearProgressIndicator(progress = { fraction }, modifier = modifier, color = colors.action, trackColor = colors.surface3)
             // Reduced motion: a track with nothing moving on it. The words above still say what is happening.
-            !animationsEnabled() -> LinearProgressIndicator(progress = { 0f }, modifier = modifier, color = ZapAction, trackColor = ZapSurface3)
-            else -> LinearProgressIndicator(modifier = modifier, color = ZapAction, trackColor = ZapSurface3)
+            !animationsEnabled() -> LinearProgressIndicator(progress = { 0f }, modifier = modifier, color = colors.action, trackColor = colors.surface3)
+            else -> LinearProgressIndicator(modifier = modifier, color = colors.action, trackColor = colors.surface3)
         }
-        Text(status, style = MaterialTheme.typography.bodyMedium, color = ZapText, modifier = Modifier.testTag("gateStatus"))
+        Text(status, style = MaterialTheme.typography.bodyMedium, color = colors.text, modifier = Modifier.testTag("gateStatus"))
         if (detail != null) {
-            Text(detail, style = MaterialTheme.typography.bodySmall, color = ZapText2, modifier = Modifier.testTag("gateDetail"))
+            Text(detail, style = MaterialTheme.typography.bodySmall, color = colors.text2, modifier = Modifier.testTag("gateDetail"))
         }
     }
 }

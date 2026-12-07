@@ -46,17 +46,11 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.zapstore.app.R
-import dev.zapstore.app.ZapWarning
-import dev.zapstore.app.ZapAction
-import dev.zapstore.app.ZapActionText
-import dev.zapstore.app.ZapLine
 import dev.zapstore.app.ZapRadius
 import dev.zapstore.app.ZapSize
 import dev.zapstore.app.ZapSpacing
-import dev.zapstore.app.ZapSurface1
-import dev.zapstore.app.ZapText
-import dev.zapstore.app.ZapText2
-import dev.zapstore.app.ZapText3
+import dev.zapstore.app.ZapTheme
+import dev.zapstore.app.ZapWarning
 import dev.zapstore.app.components.StatusText
 import dev.zapstore.app.components.ZapButton
 import dev.zapstore.app.components.ZapButtonStyle
@@ -77,12 +71,13 @@ internal fun ZapTextArea(
     /** Takes focus, and so opens the keyboard, when it first shows. */
     autofocus: Boolean = false,
 ) {
+    val colors = ZapTheme.colors
     val shape = RoundedCornerShape(ZapRadius.control)
     val focus = remember { FocusRequester() }
     // Inside a sheet, wait for it to land: the keyboard and the slide-in would otherwise fight over the sheet's height.
     val settled = LocalSheetSettled.current
     if (autofocus) LaunchedEffect(settled) { if (settled) focus.requestFocus() }
-    val style = MaterialTheme.typography.bodyMedium.copy(color = ZapText)
+    val style = MaterialTheme.typography.bodyMedium.copy(color = colors.text)
     BasicTextField(
         value = value,
         onValueChange = onValueChange,
@@ -90,7 +85,7 @@ internal fun ZapTextArea(
         minLines = minLines,
         maxLines = maxLines,
         singleLine = maxLines == 1,
-        cursorBrush = SolidColor(ZapActionText),
+        cursorBrush = SolidColor(colors.actionText),
         keyboardOptions = KeyboardOptions(
             capitalization = if (keyboardType == KeyboardType.Text) KeyboardCapitalization.Sentences else KeyboardCapitalization.None,
             keyboardType = keyboardType,
@@ -98,11 +93,11 @@ internal fun ZapTextArea(
         modifier = modifier
             .focusRequester(focus)
             .heightIn(min = ZapSize.control)
-            .background(ZapSurface1, shape)
-            .border(1.dp, ZapLine, shape),
+            .background(colors.surface1, shape)
+            .border(1.dp, colors.line, shape),
         decorationBox = { inner ->
             Box(Modifier.padding(horizontal = ZapSpacing.space3, vertical = 11.dp)) {
-                if (value.isEmpty()) Text(placeholder, style = style, color = ZapText3)
+                if (value.isEmpty()) Text(placeholder, style = style, color = colors.text3)
                 inner()
             }
         },
@@ -121,6 +116,7 @@ internal fun ReportSheet(
     onSignIn: () -> Unit,
     onDismiss: () -> Unit,
 ) {
+    val colors = ZapTheme.colors
     var type by rememberSaveable { mutableStateOf(Social.reportTypes.first()) }
     var note by rememberSaveable { mutableStateOf("") }
     ZapSheet(onDismiss) {
@@ -134,11 +130,11 @@ internal fun ReportSheet(
             Text(stringResource(R.string.report_title, appName), style = MaterialTheme.typography.titleLarge)
             when {
                 social.reported -> {
-                    Text(stringResource(R.string.report_sent), color = ZapText2, style = MaterialTheme.typography.bodyMedium)
+                    Text(stringResource(R.string.report_sent), color = colors.text2, style = MaterialTheme.typography.bodyMedium)
                     ZapButton(stringResource(R.string.close), onDismiss, Modifier.fillMaxWidth(), style = ZapButtonStyle.Tonal)
                 }
                 !social.signedIn -> {
-                    Text(stringResource(R.string.report_sign_in), color = ZapText2, style = MaterialTheme.typography.bodyMedium)
+                    Text(stringResource(R.string.report_sign_in), color = colors.text2, style = MaterialTheme.typography.bodyMedium)
                     ZapButton(
                         stringResource(R.string.sign_in_with_signer),
                         onSignIn,
@@ -146,7 +142,7 @@ internal fun ReportSheet(
                     )
                 }
                 else -> {
-                    Text(stringResource(R.string.report_body), color = ZapText2, style = MaterialTheme.typography.bodyMedium)
+                    Text(stringResource(R.string.report_body), color = colors.text2, style = MaterialTheme.typography.bodyMedium)
                     Column {
                         Social.reportTypes.forEach { option ->
                             Row(
@@ -160,7 +156,7 @@ internal fun ReportSheet(
                                 RadioButton(
                                     selected = option == type,
                                     onClick = null,
-                                    colors = RadioButtonDefaults.colors(selectedColor = ZapAction, unselectedColor = ZapText3),
+                                    colors = RadioButtonDefaults.colors(selectedColor = colors.action, unselectedColor = colors.text3),
                                 )
                                 Text(
                                     stringResource(option.reportLabel()),
@@ -218,6 +214,7 @@ internal fun ZapAppSheet(
     val scope = rememberCoroutineScope()
     LaunchedEffect(social.signedIn) { if (social.signedIn) askSignIn = false }
     LaunchedEffect(social.walletConnected) { if (social.walletConnected) pastingWallet = false }
+    val colors = ZapTheme.colors
     ZapSheet(onDismiss, rejectObscuredTouches = true) {
         Column(
             verticalArrangement = Arrangement.spacedBy(ZapSpacing.space3),
@@ -226,13 +223,13 @@ internal fun ZapAppSheet(
                 .padding(start = ZapSpacing.space5, end = ZapSpacing.space5, bottom = ZapSpacing.space5)
                 .testTag("zapSheet"),
         ) {
-            Text(stringResource(R.string.zap_title, appName), color = Color.White, style = MaterialTheme.typography.titleLarge)
+            Text(stringResource(R.string.zap_title, appName), color = colors.text, style = MaterialTheme.typography.titleLarge)
             when {
                 askSignIn -> SignInPanel(social, onSignIn)
                 social.zapped != null -> {
                     Text(
                         stringResource(R.string.zap_sent, compactSats(social.zapped), recipientName),
-                        color = ZapText2,
+                        color = colors.text2,
                         style = MaterialTheme.typography.bodyMedium,
                         modifier = Modifier.testTag("zapSent"),
                     )
@@ -241,16 +238,16 @@ internal fun ZapAppSheet(
                 social.invoice != null -> {
                     // No wallet is connected, so Android's own wallet chooser opens on the first tap.
                     LaunchedEffect(social.invoice) { onPayInvoice(social.invoice) }
-                    Text(stringResource(R.string.zap_invoice_ready), color = ZapText2, style = MaterialTheme.typography.bodyMedium)
+                    Text(stringResource(R.string.zap_invoice_ready), color = colors.text2, style = MaterialTheme.typography.bodyMedium)
                     Text(
                         social.invoice,
-                        color = ZapText2,
+                        color = colors.text2,
                         style = MaterialTheme.typography.bodySmall,
                         maxLines = 1,
                         overflow = TextOverflow.MiddleEllipsis,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .background(ZapSurface1, RoundedCornerShape(ZapRadius.control))
+                            .background(colors.surface1, RoundedCornerShape(ZapRadius.control))
                             .padding(horizontal = ZapSpacing.space3, vertical = 11.dp)
                             .testTag("zapInvoice"),
                     )
@@ -262,7 +259,7 @@ internal fun ZapAppSheet(
                         modifier = Modifier.fillMaxWidth().height(ZapSize.controlLarge).testTag("zapCopyInvoice"),
                     )
                     if (pastingWallet) {
-                        Text(stringResource(R.string.wallet_paste_body), color = ZapText2, style = MaterialTheme.typography.bodyMedium)
+                        Text(stringResource(R.string.wallet_paste_body), color = colors.text2, style = MaterialTheme.typography.bodyMedium)
                         ZapTextArea(
                             value = walletText,
                             onValueChange = { walletText = it },
@@ -297,7 +294,7 @@ internal fun ZapAppSheet(
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(ZapSpacing.space2)) {
                             Text(
                                 stringResource(R.string.zap_anonymous),
-                                color = ZapText3,
+                                color = colors.text3,
                                 style = MaterialTheme.typography.bodySmall,
                                 modifier = Modifier.weight(1f),
                             )
@@ -307,7 +304,7 @@ internal fun ZapAppSheet(
                     Text(
                         if (recipient?.catalog == true) stringResource(R.string.zap_body_catalog, recipientName)
                         else stringResource(R.string.zap_body, recipientName),
-                        color = ZapText2,
+                        color = colors.text2,
                         style = MaterialTheme.typography.bodyMedium,
                         modifier = Modifier.testTag("zapBody"),
                     )
@@ -362,7 +359,7 @@ internal fun ZapAppSheet(
 @Composable
 internal fun SignInPanel(social: SocialUi, onSignIn: () -> Unit, modifier: Modifier = Modifier) {
     Column(modifier.testTag("signInSheet"), verticalArrangement = Arrangement.spacedBy(ZapSpacing.space3)) {
-        Text(stringResource(R.string.sign_in_here), color = ZapText2, style = MaterialTheme.typography.bodyMedium)
+        Text(stringResource(R.string.sign_in_here), color = ZapTheme.colors.text2, style = MaterialTheme.typography.bodyMedium)
         social.signInError?.let { StatusText(it, Modifier.testTag("signInError")) }
         ZapButton(
             text = stringResource(R.string.sign_in_with_signer),

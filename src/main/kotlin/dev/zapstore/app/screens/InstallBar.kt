@@ -37,14 +37,9 @@ import dev.zapstore.app.R
 import dev.zapstore.app.Toast
 import dev.zapstore.app.ToastKind
 import dev.zapstore.app.Toasts
-import dev.zapstore.app.ZapAction
-import dev.zapstore.app.ZapDangerFill
-import dev.zapstore.app.ZapOnAction
-import dev.zapstore.app.ZapOnDangerFill
-import dev.zapstore.app.ZapSize
 import dev.zapstore.app.ZapButtonShape
-import dev.zapstore.app.ZapSurface4
-import dev.zapstore.app.ZapText
+import dev.zapstore.app.ZapSize
+import dev.zapstore.app.ZapTheme
 import dev.zapstore.iolite.AppRecord
 import java.util.Locale
 
@@ -95,13 +90,14 @@ fun InstallBar(app: AppRecord, install: InstallUi, actions: InstallActions, modi
                 is BarButton.Progress -> ProgressButton(button)
             }
         }
+        val colors = ZapTheme.colors
         if (atRest) {
             if (install.updating) {
-                BarIconButton(R.drawable.ic_external, stringResource(R.string.open_app), ZapAction, ZapOnAction, actions.onOpen, "openApp")
+                BarIconButton(R.drawable.ic_external, stringResource(R.string.open_app), colors.action, colors.onAction, actions.onOpen, "openApp")
             }
-            BarIconButton(R.drawable.ic_trash, stringResource(R.string.uninstall), ZapDangerFill, ZapOnDangerFill, actions.onUninstall, "uninstallIcon")
+            BarIconButton(R.drawable.ic_trash, stringResource(R.string.uninstall), colors.dangerFill, colors.onDangerFill, actions.onUninstall, "uninstallIcon")
         } else if (install.cancellable) {
-            BarIconButton(R.drawable.ic_close, stringResource(R.string.install_cancel), ZapDangerFill, ZapOnDangerFill, actions.onCancel, "cancelInstall")
+            BarIconButton(R.drawable.ic_close, stringResource(R.string.install_cancel), colors.dangerFill, colors.onDangerFill, actions.onCancel, "cancelInstall")
         }
     }
 }
@@ -192,9 +188,10 @@ private fun InstallUi.progressText(): String {
 
 @Composable
 private fun SimpleButton(button: BarButton.Simple) {
+    val colors = ZapTheme.colors
     val (background, content) = when (button.tone) {
-        Tone.Action -> ZapAction to ZapOnAction
-        Tone.Error -> ZapDangerFill to ZapOnDangerFill
+        Tone.Action -> colors.action to colors.onAction
+        Tone.Error -> colors.dangerFill to colors.onDangerFill
     }
     Row(
         horizontalArrangement = Arrangement.Center,
@@ -225,9 +222,15 @@ private fun SimpleButton(button: BarButton.Simple) {
 
 @Composable
 private fun ProgressButton(button: BarButton.Progress) {
-    val base = if (button.paused) ZapSurface4 else ZapAction
-    val fill = Color.Black.copy(alpha = if (button.paused) 0.35f else 0.22f).compositeOver(base)
-    val content = if (button.paused) ZapText.copy(alpha = 0.85f) else ZapOnAction
+    val colors = ZapTheme.colors
+    val base = if (button.paused) colors.surface3 else colors.action
+    val fillAlpha = when {
+        !button.paused -> 0.22f
+        colors.isDark -> 0.35f
+        else -> 0.14f
+    }
+    val fill = Color.Black.copy(alpha = fillAlpha).compositeOver(base)
+    val content = if (button.paused) colors.text.copy(alpha = 0.85f) else colors.onAction
     Box(
         contentAlignment = Alignment.Center,
         modifier = Modifier

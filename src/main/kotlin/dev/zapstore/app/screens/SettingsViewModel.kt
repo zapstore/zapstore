@@ -10,6 +10,7 @@ import dev.zapstore.app.DeviceKeyBackup
 import dev.zapstore.app.DeviceKeys
 import dev.zapstore.app.DeviceSettings
 import dev.zapstore.app.R
+import dev.zapstore.app.ThemeMode
 import dev.zapstore.app.Wallet
 import dev.zapstore.app.DeviceState
 import dev.zapstore.app.UpdateInterval
@@ -174,6 +175,8 @@ class SettingsViewModel(
         }
     }
 
+    fun setThemeMode(mode: ThemeMode) = settings.update { it.copy(themeMode = mode) }
+
     fun setNetworkMode(mode: NetworkMode) = settings.update { it.copy(networkMode = mode) }
 
     fun sync() = catalogSync.request(force = true)
@@ -301,8 +304,6 @@ class SettingsViewModel(
     fun setAnyNetwork(enabled: Boolean) = settings.update { it.copy(backgroundAutoUpdatesAnyNetwork = enabled) }
 
     fun setBugReports(enabled: Boolean) = settings.update { it.copy(bugReports = enabled) }
-
-    fun setUsageCount(enabled: Boolean) = settings.update { it.copy(usageCount = enabled) }
 
     /** Off signs out and deletes the social data: the app does that when it sees the setting change. */
     fun setSocial(enabled: Boolean) = settings.update { it.copy(social = enabled) }

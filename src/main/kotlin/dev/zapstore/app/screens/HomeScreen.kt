@@ -20,8 +20,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import dev.zapstore.app.ZapLine
-import dev.zapstore.app.ZapText2
+import dev.zapstore.app.ZapTheme
 import dev.zapstore.app.ZapTitle3Style
 import dev.zapstore.app.components.LocalSocial
 import dev.zapstore.app.components.SettingsGroup
@@ -59,14 +58,12 @@ import androidx.compose.ui.unit.dp
 import dev.zapstore.app.R
 import dev.zapstore.app.ZapSize
 import dev.zapstore.app.ZapSpacing
-import dev.zapstore.app.ZapText3
 import dev.zapstore.app.components.AppRow
 import dev.zapstore.app.components.LocalInstalledVersions
 import dev.zapstore.app.components.EmptyRow
 import dev.zapstore.app.components.GroupHeader
 import dev.zapstore.app.components.DeveloperResultRow
 import dev.zapstore.app.components.StackResultRow
-import dev.zapstore.app.ZapSurface1
 import dev.zapstore.app.components.ZapSearchField
 import dev.zapstore.app.facts.label
 import dev.zapstore.iolite.AppRecord
@@ -156,7 +153,7 @@ fun HomeScreen(
         )
         val scrolled by remember { derivedStateOf { listState.canScrollBackward } }
         val hairline by animateFloatAsState(if (scrolled) 1f else 0f, ZapMotion.fast(), label = "searchHairline")
-        HorizontalDivider(color = ZapLine, modifier = Modifier.graphicsLayer { alpha = hairline })
+        HorizontalDivider(color = ZapTheme.colors.line, modifier = Modifier.graphicsLayer { alpha = hairline })
 
         Box(Modifier.weight(1f)) {
             val activityEmptyText = stringResource(R.string.activity_empty)

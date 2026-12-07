@@ -22,11 +22,6 @@ import androidx.compose.ui.unit.em
 import dev.zapstore.app.components.versionStatusOf
 import dev.zapstore.app.components.pressScale
 import dev.zapstore.app.components.AppIcon
-import dev.zapstore.app.ZapText
-import dev.zapstore.app.ZapSurface3
-import dev.zapstore.app.ZapActionTint
-import dev.zapstore.app.ZapActionText
-import dev.zapstore.app.ZapDanger
 import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextLinkStyles
@@ -75,6 +70,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -86,24 +82,23 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.window.DialogWindowProvider
+import androidx.core.view.WindowCompat
 import coil3.compose.AsyncImage
 import dev.zapstore.app.CdnImageVariant
 import dev.zapstore.app.MarkdownText
 import dev.zapstore.app.R
 import dev.zapstore.app.ZapRadius
-import dev.zapstore.app.ZapScrim
 import dev.zapstore.app.ZapSize
 import dev.zapstore.app.ZapSpacing
-import dev.zapstore.app.ZapSurface2
-import dev.zapstore.app.ZapSurface4
-import dev.zapstore.app.ZapText2
-import dev.zapstore.app.ZapText3
+import dev.zapstore.app.ZapTheme
 import dev.zapstore.app.cdnImageUrl
 import dev.zapstore.app.components.BadgeTone
 import dev.zapstore.app.components.LoadingIndicator
@@ -121,8 +116,6 @@ import dev.zapstore.app.components.SectionLabel
 import dev.zapstore.app.components.EvidenceField
 import dev.zapstore.iolite.AppByline
 import dev.zapstore.iolite.ProfileRecord
-import dev.zapstore.app.ZapLine
-import dev.zapstore.app.ZapSurface1
 import dev.zapstore.app.isHttpUrl
 import dev.zapstore.app.components.RejectObscuredTouches
 import dev.zapstore.app.components.rememberCopier
@@ -138,22 +131,31 @@ internal val LocalSheetSettled = compositionLocalOf { true }
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun ZapSheet(onDismiss: () -> Unit, rejectObscuredTouches: Boolean = false, content: @Composable () -> Unit) {
+    val colors = ZapTheme.colors
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        containerColor = ZapSurface2,
-        scrimColor = ZapScrim,
+        containerColor = colors.sheet,
+        scrimColor = colors.scrim,
         shape = RoundedCornerShape(topStart = ZapRadius.xl, topEnd = ZapRadius.xl),
         dragHandle = {
             Box(
                 Modifier
                     .padding(vertical = ZapSpacing.space3)
                     .size(width = 36.dp, height = 4.dp)
-                    .background(ZapSurface4, RoundedCornerShape(ZapRadius.bar)),
+                    .background(colors.surface4, RoundedCornerShape(ZapRadius.bar)),
             )
         },
     ) {
+        val view = LocalView.current
+        SideEffect {
+            val window = (view.parent as? DialogWindowProvider)?.window ?: return@SideEffect
+            WindowCompat.getInsetsController(window, view).apply {
+                isAppearanceLightStatusBars = !colors.isDark
+                isAppearanceLightNavigationBars = !colors.isDark
+            }
+        }
         if (rejectObscuredTouches) RejectObscuredTouches()
         CompositionLocalProvider(LocalSheetSettled provides (sheetState.currentValue == SheetValue.Expanded)) {
             Box(Modifier.navigationBarsPadding().imePadding()) { content() }
@@ -182,6 +184,7 @@ internal fun AppMoreMenu(
     buttonTag: String,
     modifier: Modifier = Modifier,
 ) {
+    val colors = ZapTheme.colors
     var open by remember { mutableStateOf(false) }
     Box(modifier) {
         ZapIconButton(
@@ -191,7 +194,7 @@ internal fun AppMoreMenu(
             style = ZapButtonStyle.Ghost,
             modifier = Modifier.testTag(buttonTag),
         )
-        DropdownMenu(expanded = open, onDismissRequest = { open = false }, containerColor = ZapSurface2) {
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }, containerColor = colors.elevated) {
             fun close(action: () -> Unit): () -> Unit = {
                 open = false
                 action()
@@ -202,19 +205,19 @@ internal fun AppMoreMenu(
                 stringResource(if (bookmarked) R.string.action_bookmarked else R.string.action_bookmark),
                 onBookmark,
                 "actionBookmark",
-                tint = if (bookmarked) ZapActionText else ZapText,
+                tint = if (bookmarked) colors.actionText else colors.text,
             )
             onSaveApk?.let { MenuAction(R.drawable.ic_download, stringResource(R.string.action_save_apk), close(it), "actionSaveApk") }
             onAddToStack?.let { MenuAction(R.drawable.ic_stack, stringResource(R.string.action_add_to_stack), close(it), "actionAddToStack") }
             onWebsite?.let { MenuAction(R.drawable.ic_external, stringResource(R.string.action_website), close(it), "actionWebsite") }
             onRepository?.let { MenuAction(R.drawable.ic_external, stringResource(R.string.repository), close(it), "actionRepository") }
-            onReport?.let { MenuAction(R.drawable.ic_flag, stringResource(R.string.action_report), close(it), "actionReport", tint = ZapDanger) }
+            onReport?.let { MenuAction(R.drawable.ic_flag, stringResource(R.string.action_report), close(it), "actionReport", tint = colors.danger) }
         }
     }
 }
 
 @Composable
-private fun MenuAction(icon: Int, label: String, onClick: () -> Unit, tag: String, tint: Color = ZapText) {
+private fun MenuAction(icon: Int, label: String, onClick: () -> Unit, tag: String, tint: Color = ZapTheme.colors.text) {
     DropdownMenuItem(
         text = { Text(label, color = tint, style = MaterialTheme.typography.bodyLarge) },
         leadingIcon = { Icon(painterResource(icon), contentDescription = null, tint = tint, modifier = Modifier.size(20.dp)) },
@@ -246,7 +249,7 @@ internal fun AddToStackSheet(
                 .testTag("addToStack"),
         ) {
             Text(stringResource(R.string.add_to_stack_title, app.name), style = MaterialTheme.typography.titleLarge)
-            Text(stringResource(R.string.stacks_are_public), color = ZapText2, style = MaterialTheme.typography.bodyMedium)
+            Text(stringResource(R.string.stacks_are_public), color = ZapTheme.colors.text2, style = MaterialTheme.typography.bodyMedium)
             if (state.loading && state.stacks.isEmpty()) LoadingIndicator(Modifier.size(20.dp))
             StacksPicker(app.appId, state, onToggle, onCreate)
             ZapButton(
@@ -332,7 +335,7 @@ private fun StackPickerRow(label: String, icon: Int?, busy: Boolean, onClick: ()
     ) {
         Text(
             label,
-            color = ZapText,
+            color = ZapTheme.colors.text,
             style = MaterialTheme.typography.bodyMedium,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
@@ -340,7 +343,7 @@ private fun StackPickerRow(label: String, icon: Int?, busy: Boolean, onClick: ()
         )
         when {
             busy -> LoadingIndicator(Modifier.size(20.dp))
-            icon != null -> Icon(painterResource(icon), contentDescription = null, tint = ZapActionText, modifier = Modifier.size(20.dp))
+            icon != null -> Icon(painterResource(icon), contentDescription = null, tint = ZapTheme.colors.actionText, modifier = Modifier.size(20.dp))
         }
     }
 }
@@ -365,7 +368,7 @@ internal fun ConfirmSheet(
             modifier = Modifier.fillMaxWidth().padding(start = ZapSpacing.space5, end = ZapSpacing.space5, bottom = ZapSpacing.space5),
         ) {
             Text(title, style = MaterialTheme.typography.titleLarge)
-            body.forEach { Text(it, color = ZapText2, style = MaterialTheme.typography.bodyMedium) }
+            body.forEach { Text(it, color = ZapTheme.colors.text2, style = MaterialTheme.typography.bodyMedium) }
             ZapButton(
                 text = confirm,
                 onClick = onConfirm,
@@ -411,7 +414,7 @@ internal fun InstallSheet(
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(ZapSpacing.space3)) {
                 Text(
                     stringResource(if (plan is InstallPlan.FirstInstall) R.string.install_title else R.string.update_title, app.name),
-                    color = Color.White,
+                    color = ZapTheme.colors.text,
                     style = MaterialTheme.typography.titleLarge,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -432,7 +435,7 @@ internal fun InstallSheet(
                     } else {
                         stringResource(if (plan is InstallPlan.Takeover) R.string.install_takeover else R.string.install_silent)
                     },
-                    color = ZapText2,
+                    color = ZapTheme.colors.text2,
                     style = MaterialTheme.typography.bodyMedium,
                 )
             }
@@ -508,7 +511,7 @@ internal fun PublisherSheet(
                 .padding(start = ZapSpacing.space5, end = ZapSpacing.space5, bottom = ZapSpacing.space5)
                 .testTag("authorSheet"),
         ) {
-            Text(stringResource(R.string.publisher_title), color = Color.White, style = MaterialTheme.typography.titleLarge)
+            Text(stringResource(R.string.publisher_title), color = ZapTheme.colors.text, style = MaterialTheme.typography.titleLarge)
             PublisherStanding(
                 app = app,
                 author = author,
@@ -527,7 +530,7 @@ internal fun PublisherSheet(
 @Composable
 private fun ReportSection(title: String, modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(ZapSpacing.space3)) {
-        HorizontalDivider(color = ZapLine)
+        HorizontalDivider(color = ZapTheme.colors.line)
         SectionLabel(title, Modifier.padding(top = ZapSpacing.space1))
         content()
     }
@@ -542,6 +545,7 @@ private fun ReportSection(title: String, modifier: Modifier = Modifier, content:
  */
 @Composable
 internal fun ReleaseSheet(app: AppRecord, onOpenUrl: (String) -> Unit, onDismiss: () -> Unit) {
+    val colors = ZapTheme.colors
     val maxHeight = (LocalConfiguration.current.screenHeightDp * 0.8f).dp
     ZapSheet(onDismiss) {
         Column(
@@ -556,7 +560,7 @@ internal fun ReleaseSheet(app: AppRecord, onOpenUrl: (String) -> Unit, onDismiss
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(ZapSpacing.space3)) {
                 Text(
                     app.name,
-                    color = Color.White,
+                    color = colors.text,
                     style = MaterialTheme.typography.titleLarge,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -573,7 +577,7 @@ internal fun ReleaseSheet(app: AppRecord, onOpenUrl: (String) -> Unit, onDismiss
                 if (app.hasVerdict()) {
                     SecurityVerdict(app, onOpenUrl)
                 } else {
-                    Text(stringResource(R.string.no_security_report), color = ZapText2, style = MaterialTheme.typography.bodyMedium)
+                    Text(stringResource(R.string.no_security_report), color = colors.text2, style = MaterialTheme.typography.bodyMedium)
                 }
                 if (app.hasPermissions()) {
                     ReportSection(stringResource(R.string.report_permissions)) { PermissionsList(app) }
@@ -584,12 +588,12 @@ internal fun ReleaseSheet(app: AppRecord, onOpenUrl: (String) -> Unit, onDismiss
                 ReportSection(stringResource(R.string.release_notes), Modifier.testTag("releaseNotes")) {
                     MarkdownText(
                         value = app.releaseNotes,
-                        color = ZapText2,
+                        color = colors.text2,
                         style = MaterialTheme.typography.bodyLarge,
                         onOpenUrl = onOpenUrl,
                         collapsible = true,
                         collapsedMaxHeight = RELEASE_NOTES_HEIGHT,
-                        fadeColor = ZapSurface2,
+                        fadeColor = colors.sheet,
                     )
                 }
             }
@@ -631,15 +635,16 @@ private fun DetailsTable(app: AppRecord, onOpenUrl: (String) -> Unit) {
         app.repository?.let { add(TableLine(stringResource(R.string.repository), it, link = it)) }
         app.license?.let { add(TableLine(stringResource(R.string.license), it, copyable = false)) }
     }
+    val colors = ZapTheme.colors
     val copy = rememberCopier()
     Column(
         Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(ZapRadius.md))
-            .background(ZapSurface1),
+            .background(colors.surface1),
     ) {
         lines.forEachIndexed { index, line ->
-            if (index > 0) HorizontalDivider(color = ZapLine)
+            if (index > 0) HorizontalDivider(color = colors.line)
             val open = line.link?.takeIf(::isHttpUrl)
             Row(
                 verticalAlignment = Alignment.CenterVertically,
@@ -649,7 +654,7 @@ private fun DetailsTable(app: AppRecord, onOpenUrl: (String) -> Unit) {
                     .heightIn(min = 44.dp)
                     .padding(horizontal = ZapSpacing.space3),
             ) {
-                Text(line.label, color = ZapText3, style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 0.sp), maxLines = 1)
+                Text(line.label, color = colors.text3, style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 0.sp), maxLines = 1)
                 // The copy icon follows the value, so the two read as one.
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
@@ -658,7 +663,7 @@ private fun DetailsTable(app: AppRecord, onOpenUrl: (String) -> Unit) {
                 ) {
                     Text(
                         text = line.value,
-                        color = if (open != null) ZapActionText else ZapText,
+                        color = if (open != null) colors.actionText else colors.text,
                         style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"),
                         textAlign = TextAlign.End,
                         maxLines = 1,
@@ -679,7 +684,7 @@ private fun DetailsTable(app: AppRecord, onOpenUrl: (String) -> Unit) {
                             Icon(
                                 painter = painterResource(R.drawable.ic_copy),
                                 contentDescription = description,
-                                tint = ZapText3,
+                                tint = colors.text3,
                                 modifier = Modifier.size(12.dp),
                             )
                         }

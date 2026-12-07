@@ -20,13 +20,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import dev.zapstore.app.R
-import dev.zapstore.app.ZapCanvas
+import dev.zapstore.app.ZapTheme
 import dev.zapstore.app.components.SettingsGroup
 import dev.zapstore.app.components.SettingsRow
 import dev.zapstore.app.components.StatusText
 import dev.zapstore.app.ZapSpacing
-import dev.zapstore.app.ZapText2
-import dev.zapstore.app.ZapText3
 
 /**
  * The Profile tab before sign-in: what an account adds, and the way in. Without a signer
@@ -45,10 +43,11 @@ fun SignedOutProfile(
     onBookmarksClick: () -> Unit = {},
     onSettings: (() -> Unit)? = null,
 ) {
+    val colors = ZapTheme.colors
     Column(
         modifier = modifier
             .fillMaxSize()
-            .background(ZapCanvas)
+            .background(colors.canvas)
             .verticalScroll(rememberScrollState())
             .padding(start = ZapSpacing.space4, end = ZapSpacing.space4, top = ZapSpacing.space2, bottom = ZapSpacing.space4)
             .testTag("signedOutProfile"),
@@ -68,7 +67,7 @@ fun SignedOutProfile(
                 SettingsRow(
                     title = stringResource(if (hasSigner) R.string.sign_in_with_signer else R.string.get_amber),
                     subtitle = stringResource(R.string.sign_in_needs_social),
-                    titleColor = ZapText3,
+                    titleColor = colors.text3,
                     modifier = Modifier.testTag("profileSignInOff"),
                 )
             } else if (hasSigner) {
@@ -103,7 +102,7 @@ internal fun SettingsEntry(onClick: () -> Unit, modifier: Modifier = Modifier) {
             title = stringResource(R.string.settings),
             subtitle = stringResource(R.string.settings_entry_hint),
             onClick = onClick,
-            leading = { Icon(painterResource(R.drawable.ic_settings), null, tint = ZapText2, modifier = Modifier.size(22.dp)) },
+            leading = { Icon(painterResource(R.drawable.ic_settings), null, tint = ZapTheme.colors.text2, modifier = Modifier.size(22.dp)) },
         )
     }
 }

@@ -58,16 +58,6 @@ class DeviceStateTest {
     }
 
     @Test
-    fun usageCountDefaultsOnAndRoundTrips() {
-        assertTrue(DeviceState().usageCount)
-        assertTrue(DeviceState.fromJson(JSONObject("""{"backgroundAutoUpdatesEnabled": true}""")).usageCount)
-        val off = DeviceState(usageCount = false)
-        assertFalse(off.toJson().getBoolean("usageCount"))
-        assertEquals(off, DeviceState.fromJson(JSONObject(off.toJson().toString())))
-        assertFalse(DeviceState.fromJson(JSONObject("""{"networkMode": "tor"}"""), off).usageCount)
-    }
-
-    @Test
     fun socialDefaultsOnAndRoundTrips() {
         assertTrue(DeviceState().social)
         assertTrue(DeviceState.fromJson(JSONObject("""{"backgroundAutoUpdatesEnabled": true}""")).social)
@@ -82,5 +72,19 @@ class DeviceStateTest {
     fun oldTrustedSignersAreIgnored() {
         val json = JSONObject("""{"trustedSigners": ["short", "${"b".repeat(64)}"]}""")
         assertEquals(DeviceState(), DeviceState.fromJson(json))
+    }
+
+    @Test
+    fun themeModeDefaultsToSystemAndRoundTrips() {
+        assertEquals(ThemeMode.System, DeviceState().themeMode)
+        assertEquals(ThemeMode.System, DeviceState.fromJson(JSONObject("""{"backgroundAutoUpdatesEnabled": true}""")).themeMode)
+        assertEquals(ThemeMode.System, DeviceState.fromJson(JSONObject("""{"themeMode": "nonsense"}""")).themeMode)
+        val light = DeviceState(themeMode = ThemeMode.Light)
+        assertEquals("light", light.toJson().getString("themeMode"))
+        assertEquals(light, DeviceState.fromJson(JSONObject(light.toJson().toString())))
+        val dark = DeviceState(themeMode = ThemeMode.Dark)
+        assertEquals("dark", dark.toJson().getString("themeMode"))
+        assertEquals(dark, DeviceState.fromJson(JSONObject(dark.toJson().toString())))
+        assertEquals(ThemeMode.Dark, DeviceState.fromJson(JSONObject("""{"networkMode": "tor"}"""), dark).themeMode)
     }
 }

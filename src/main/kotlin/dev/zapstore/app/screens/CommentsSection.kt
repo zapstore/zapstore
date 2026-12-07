@@ -1,6 +1,5 @@
 package dev.zapstore.app.screens
 
-import dev.zapstore.app.ZapSurface2
 import dev.zapstore.app.components.rememberSharer
 import dev.zapstore.app.components.resolvedName
 import dev.zapstore.app.components.rememberCopier
@@ -58,17 +57,10 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.zapstore.app.MarkdownText
 import dev.zapstore.app.R
-import dev.zapstore.app.ZapActionText
-import dev.zapstore.app.ZapLine
 import dev.zapstore.app.ZapRadius
 import dev.zapstore.app.ZapSize
 import dev.zapstore.app.ZapSpacing
-import dev.zapstore.app.ZapSurface1
-import dev.zapstore.app.ZapSurface3
-import dev.zapstore.app.ZapText
-import dev.zapstore.app.ZapText2
-import dev.zapstore.app.ZapText3
-import dev.zapstore.app.ZapWarning
+import dev.zapstore.app.ZapTheme
 import dev.zapstore.app.components.ProfileImage
 import dev.zapstore.app.components.StatusText
 import dev.zapstore.app.components.VersionPill
@@ -174,6 +166,7 @@ internal fun FeedBlock(
 /** A tappable card that signs in with Amber: what signing in lets the person do, then a chevron. */
 @Composable
 internal fun SignInPrompt(message: String, social: SocialUi, onSignIn: () -> Unit, modifier: Modifier = Modifier) {
+    val colors = ZapTheme.colors
     Column(modifier.testTag("signInPrompt"), verticalArrangement = Arrangement.spacedBy(ZapSpacing.space2)) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
@@ -181,18 +174,18 @@ internal fun SignInPrompt(message: String, social: SocialUi, onSignIn: () -> Uni
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(CardShape)
-                .background(ZapSurface3)
+                .background(colors.surface3)
                 .clickable(enabled = !social.signingIn, role = Role.Button, onClick = onSignIn)
                 .padding(ZapSpacing.space4)
                 .testTag("signInPromptRow"),
         ) {
             if (social.signingIn) {
-                CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp, color = ZapActionText)
+                CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp, color = colors.actionText)
             } else {
-                Icon(painterResource(R.drawable.ic_login), contentDescription = null, tint = ZapActionText, modifier = Modifier.size(20.dp))
+                Icon(painterResource(R.drawable.ic_login), contentDescription = null, tint = colors.actionText, modifier = Modifier.size(20.dp))
             }
-            Text(message, color = ZapText, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
-            Icon(painterResource(R.drawable.ic_chevron_right), contentDescription = null, tint = ZapText3, modifier = Modifier.size(20.dp))
+            Text(message, color = colors.text, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+            Icon(painterResource(R.drawable.ic_chevron_right), contentDescription = null, tint = colors.text3, modifier = Modifier.size(20.dp))
         }
         social.signInError?.let { StatusText(it, Modifier.testTag("signInError")) }
     }
@@ -275,17 +268,18 @@ internal fun CommentSheet(
 /** The comment a reply answers, quoted on a line: the first three lines of it. */
 @Composable
 private fun ParentPreview(content: String) {
+    val colors = ZapTheme.colors
     Text(
         content,
-        color = ZapText2,
+        color = colors.text2,
         style = MaterialTheme.typography.bodySmall,
         maxLines = 3,
         overflow = TextOverflow.Ellipsis,
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(ZapRadius.sm))
-            .background(ZapSurface3.copy(alpha = 0.5f))
-            .drawBehind { drawRect(ZapText3, size = Size(3.dp.toPx(), size.height)) }
+            .background(colors.surface3.copy(alpha = 0.5f))
+            .drawBehind { drawRect(colors.text3, size = Size(3.dp.toPx(), size.height)) }
             .padding(start = ZapSpacing.space3 + 3.dp, end = ZapSpacing.space3, top = ZapSpacing.space3, bottom = ZapSpacing.space3)
             .testTag("replyPreview"),
     )
@@ -311,6 +305,7 @@ internal fun CommentCard(
     folded: Boolean = false,
     onToggleFold: () -> Unit = {},
 ) {
+    val colors = ZapTheme.colors
     val reply = depth > 0
     val thread = ThreadColors[(depth - 1).coerceAtLeast(0) % ThreadColors.size]
     val name = shortDisplayName(comment.pubkey, author)
@@ -326,8 +321,8 @@ internal fun CommentCard(
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(CardShape)
-                .background(if (reply) thread.copy(alpha = 0.08f) else ZapSurface1)
-                .then(if (reply) Modifier.drawBehind { drawRect(thread, size = Size(3.dp.toPx(), size.height)) } else Modifier.border(1.dp, ZapLine, CardShape))
+                .background(if (reply) thread.copy(alpha = 0.08f) else colors.surface1)
+                .then(if (reply) Modifier.drawBehind { drawRect(thread, size = Size(3.dp.toPx(), size.height)) } else Modifier.border(1.dp, colors.line, CardShape))
                 .pointerInput(comment.eventId) {
                     detectTapGestures(onLongPress = {
                         haptics.performHapticFeedback(HapticFeedbackType.LongPress)
@@ -354,14 +349,14 @@ internal fun CommentCard(
                         )
                         if (!reply) {
                             comment.version?.let { version ->
-                                Text(stringResource(R.string.comment_on_version), color = ZapText3, style = MaterialTheme.typography.bodySmall)
+                                Text(stringResource(R.string.comment_on_version), color = colors.text3, style = MaterialTheme.typography.bodySmall)
                                 VersionPill(version, Modifier.testTag("commentVersion:${comment.eventId}"))
                             }
                         }
                     }
-                    Text(agoLabel(comment.createdAt), color = ZapText3, style = MaterialTheme.typography.bodySmall, maxLines = 1)
+                    Text(agoLabel(comment.createdAt), color = colors.text3, style = MaterialTheme.typography.bodySmall, maxLines = 1)
                 }
-                MarkdownText(value = comment.content, color = ZapText2, style = MaterialTheme.typography.bodyMedium, onOpenUrl = onOpenUrl, mentions = mentions)
+                MarkdownText(value = comment.content, color = colors.text2, style = MaterialTheme.typography.bodyMedium, onOpenUrl = onOpenUrl, mentions = mentions)
                 if (onReply != null || replies > 0) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         onReply?.let { ReplyLink(it, Modifier.testTag("reply:${comment.eventId}")) }
@@ -372,7 +367,7 @@ internal fun CommentCard(
             }
         }
         // Long press: the text, a link to the comment, or the share sheet.
-        DropdownMenu(expanded = menu, onDismissRequest = { menu = false }, containerColor = ZapSurface2) {
+        DropdownMenu(expanded = menu, onDismissRequest = { menu = false }, containerColor = colors.elevated) {
             DropdownMenuItem(
                 text = { Text(stringResource(R.string.comment_copy_text)) },
                 onClick = {
@@ -425,14 +420,15 @@ internal fun ZapNoteCard(
     modifier: Modifier = Modifier,
     mentions: Map<String, String>? = null,
 ) {
+    val colors = ZapTheme.colors
     val name = shortDisplayName(zap.pubkey, author)
     Row(
         horizontalArrangement = Arrangement.spacedBy(ZapSpacing.space2),
         modifier = modifier
             .fillMaxWidth()
             .clip(CardShape)
-            .background(ZapSurface1)
-            .border(1.dp, ZapLine, CardShape)
+            .background(colors.surface1)
+            .border(1.dp, colors.line, CardShape)
             .padding(ZapSpacing.space3)
             .testTag("zapEntry:${zap.eventId}"),
     ) {
@@ -451,17 +447,17 @@ internal fun ZapNoteCard(
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f, fill = false),
                     )
-                    Icon(painterResource(R.drawable.ic_bolt), contentDescription = null, tint = ZapWarning, modifier = Modifier.size(14.dp))
+                    Icon(painterResource(R.drawable.ic_bolt), contentDescription = null, tint = colors.warning, modifier = Modifier.size(14.dp))
                     Text(
                         remember(zap.amountSats) { compactSats(zap.amountSats) },
-                        color = ZapWarning,
+                        color = colors.warning,
                         style = MaterialTheme.typography.labelLarge.copy(fontFeatureSettings = "tnum"),
                         modifier = Modifier.testTag("zapSats:${zap.eventId}"),
                     )
                 }
-                Text(agoLabel(zap.createdAt), color = ZapText3, style = MaterialTheme.typography.bodySmall, maxLines = 1)
+                Text(agoLabel(zap.createdAt), color = colors.text3, style = MaterialTheme.typography.bodySmall, maxLines = 1)
             }
-            MarkdownText(value = zap.note, color = ZapText2, style = MaterialTheme.typography.bodyMedium, onOpenUrl = onOpenUrl, mentions = mentions)
+            MarkdownText(value = zap.note, color = colors.text2, style = MaterialTheme.typography.bodyMedium, onOpenUrl = onOpenUrl, mentions = mentions)
         }
     }
 }
@@ -479,7 +475,7 @@ private fun CommentAvatar(
         Modifier
             .size(size)
             .clip(CircleShape)
-            .background(ZapSurface3)
+            .background(ZapTheme.colors.surface3)
             .clickable(role = Role.Button) { onClick(pubkey) }
             .testTag(tag),
     ) {
@@ -496,6 +492,7 @@ private fun CommentAvatar(
 /** "Show 3 replies" while the thread is folded, "Hide replies" while it is open, with a chevron that turns over. */
 @Composable
 private fun FoldLink(replies: Int, folded: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val text3 = ZapTheme.colors.text3
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(4.dp),
@@ -507,13 +504,13 @@ private fun FoldLink(replies: Int, folded: Boolean, onClick: () -> Unit, modifie
     ) {
         Text(
             if (folded) pluralStringResource(R.plurals.comment_show_replies, replies, replies) else stringResource(R.string.comment_hide_replies),
-            color = ZapText3,
+            color = text3,
             style = MaterialTheme.typography.labelMedium,
         )
         Icon(
             painterResource(R.drawable.ic_chevron_down),
             contentDescription = null,
-            tint = ZapText3,
+            tint = text3,
             modifier = Modifier.size(14.dp).rotate(if (folded) 0f else 180f),
         )
     }
@@ -521,6 +518,7 @@ private fun FoldLink(replies: Int, folded: Boolean, onClick: () -> Unit, modifie
 
 @Composable
 private fun ReplyLink(onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val actionText = ZapTheme.colors.actionText
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(4.dp),
@@ -530,7 +528,7 @@ private fun ReplyLink(onClick: () -> Unit, modifier: Modifier = Modifier) {
             .heightIn(min = 48.dp)
             .padding(end = ZapSpacing.space2),
     ) {
-        Icon(painterResource(R.drawable.ic_reply), contentDescription = null, tint = ZapActionText, modifier = Modifier.size(14.dp))
-        Text(stringResource(R.string.reply), color = ZapActionText, style = MaterialTheme.typography.labelMedium)
+        Icon(painterResource(R.drawable.ic_reply), contentDescription = null, tint = actionText, modifier = Modifier.size(14.dp))
+        Text(stringResource(R.string.reply), color = actionText, style = MaterialTheme.typography.labelMedium)
     }
 }

@@ -1,9 +1,5 @@
 package dev.zapstore.app.components
 
-import dev.zapstore.app.ZapCanvas
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.material3.Surface
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -24,6 +20,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -32,9 +29,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.SnackbarData
-import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
@@ -43,56 +37,31 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.layout.Layout
-import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.zapstore.app.R
-import dev.zapstore.iolite.AppRecord
-import dev.zapstore.app.ZapAction
-import dev.zapstore.app.ZapActionPressed
-import dev.zapstore.app.ZapActionText
-import dev.zapstore.app.ZapActionTint
-import dev.zapstore.app.ZapBrand
 import dev.zapstore.app.ZapButtonShape
-import dev.zapstore.app.ZapDanger
-import dev.zapstore.app.ZapDangerFill
-import dev.zapstore.app.ZapDangerTint
-import dev.zapstore.app.ZapActionContainer
-import dev.zapstore.app.ZapInk
-import dev.zapstore.app.ZapLine
-import dev.zapstore.app.ZapLineStrong
-import dev.zapstore.app.ZapOnAction
-import dev.zapstore.app.ZapOnDangerFill
-import dev.zapstore.app.ZapPaper
 import dev.zapstore.app.ZapRadius
 import dev.zapstore.app.ZapSize
 import dev.zapstore.app.ZapSpacing
-import dev.zapstore.app.ZapSurface1
-import dev.zapstore.app.ZapSurface2
-import dev.zapstore.app.ZapSurface3
-import dev.zapstore.app.ZapSurface4
-import dev.zapstore.app.ZapText
-import dev.zapstore.app.ZapText2
-import dev.zapstore.app.ZapText3
-import dev.zapstore.app.ZapVerified
-import dev.zapstore.app.ZapVerifiedTint
-import dev.zapstore.app.ZapWarning
-import dev.zapstore.app.ZapWarningTint
+import dev.zapstore.app.ZapTheme
 import dev.zapstore.app.withFontScale
+import dev.zapstore.iolite.AppRecord
 
 // ---- Buttons ----
 // 12 dp rectangles, 40 dp visual inside Material's 48 dp target. Disabled is a surface-2 fill with
@@ -115,12 +84,13 @@ fun ZapButton(
     /** Color of [icon] when it should differ from the label, such as the amber bolt on Zap. */
     iconTint: Color? = null,
 ) {
+    val colors = ZapTheme.colors
     val content: @Composable RowScope.() -> Unit = {
         if (loading) {
             CircularProgressIndicator(
                 modifier = Modifier.size(16.dp),
                 strokeWidth = 2.dp,
-                color = if (style == ZapButtonStyle.Primary) ZapOnAction else ZapText2,
+                color = if (style == ZapButtonStyle.Primary) colors.onAction else colors.text2,
             )
         } else {
             icon?.let {
@@ -137,11 +107,11 @@ fun ZapButton(
             onClick = onClick,
             enabled = clickable,
             shape = shape,
-            border = BorderStroke(1.dp, ZapLineStrong),
+            border = BorderStroke(1.dp, colors.lineStrong),
             colors = ButtonDefaults.outlinedButtonColors(
-                contentColor = ZapText,
-                disabledContainerColor = ZapSurface2,
-                disabledContentColor = ZapText3,
+                contentColor = colors.text,
+                disabledContainerColor = colors.surface2,
+                disabledContentColor = colors.text3,
             ),
             contentPadding = ButtonPadding,
             modifier = sized,
@@ -152,8 +122,8 @@ fun ZapButton(
             enabled = clickable,
             shape = shape,
             colors = ButtonDefaults.textButtonColors(
-                contentColor = ZapText2,
-                disabledContentColor = ZapText3,
+                contentColor = colors.text2,
+                disabledContentColor = colors.text3,
             ),
             contentPadding = ButtonPadding,
             modifier = sized,
@@ -161,20 +131,20 @@ fun ZapButton(
         )
         else -> {
             val (container, onContainer) = when (style) {
-                ZapButtonStyle.Primary -> ZapAction to ZapOnAction
-                ZapButtonStyle.Tonal -> ZapSurface3 to ZapText
-                else -> ZapDangerFill to ZapOnDangerFill
+                ZapButtonStyle.Primary -> colors.action to colors.onAction
+                ZapButtonStyle.Tonal -> colors.surface3 to colors.text
+                else -> colors.dangerFill to colors.onDangerFill
             }
             Button(
                 onClick = onClick,
                 enabled = clickable,
                 shape = shape,
-                border = if (style == ZapButtonStyle.Danger) BorderStroke(1.dp, ZapDanger.copy(alpha = 0.3f)) else null,
+                border = if (style == ZapButtonStyle.Danger) BorderStroke(1.dp, colors.danger.copy(alpha = 0.3f)) else null,
                 colors = ButtonDefaults.buttonColors(
                     containerColor = container,
                     contentColor = onContainer,
-                    disabledContainerColor = if (loading) container else ZapSurface2,
-                    disabledContentColor = if (loading) onContainer else ZapText3,
+                    disabledContainerColor = if (loading) container else colors.surface2,
+                    disabledContentColor = if (loading) onContainer else colors.text3,
                 ),
                 contentPadding = ButtonPadding,
                 modifier = sized,
@@ -193,25 +163,27 @@ fun ZapProgressButton(
     progress: Float? = null,
     enabled: Boolean = true,
 ) {
+    val colors = ZapTheme.colors
     val running = progress != null
+    val runningTrack = if (colors.isDark) colors.actionContainer else colors.action.copy(alpha = 0.72f)
     Box(
         contentAlignment = Alignment.Center,
         modifier = modifier
             .heightIn(min = ZapSize.button)
             .clip(ZapButtonShape)
-            .background(if (running) ZapActionContainer else if (enabled) ZapAction else ZapSurface2)
+            .background(if (running) runningTrack else if (enabled) colors.action else colors.surface2)
             .clickable(enabled = enabled && !running, role = Role.Button, onClick = onClick),
     ) {
         if (progress != null) {
             Box(
                 Modifier
                     .matchParentSize()
-                    .drawBehind { drawRect(ZapAction, size = size.copy(width = size.width * progress.coerceIn(0f, 1f))) },
+                    .drawBehind { drawRect(colors.action, size = size.copy(width = size.width * progress.coerceIn(0f, 1f))) },
             )
         }
         Text(
             text,
-            color = if (enabled || running) ZapOnAction else ZapText3,
+            color = if (enabled || running) colors.onAction else colors.text3,
             style = MaterialTheme.typography.labelLarge,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
@@ -229,11 +201,12 @@ fun ZapIconButton(
     modifier: Modifier = Modifier,
     style: ZapButtonStyle = ZapButtonStyle.Tonal,
 ) {
+    val colors = ZapTheme.colors
     val (container, content) = when (style) {
-        ZapButtonStyle.Primary -> ZapAction to ZapOnAction
-        ZapButtonStyle.Danger -> ZapDangerTint to ZapDanger
-        ZapButtonStyle.Ghost -> Color.Transparent to ZapText2
-        else -> ZapSurface3 to ZapText
+        ZapButtonStyle.Primary -> colors.action to colors.onAction
+        ZapButtonStyle.Danger -> colors.dangerTint to colors.danger
+        ZapButtonStyle.Ghost -> Color.Transparent to colors.text2
+        else -> colors.surface3 to colors.text
     }
     Box(
         contentAlignment = Alignment.Center,
@@ -251,11 +224,12 @@ fun ZapIconButton(
 /** The text link for list-level actions such as "Update all". */
 @Composable
 fun ZapTextLink(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
+    val colors = ZapTheme.colors
     TextButton(
         onClick = onClick,
         enabled = enabled,
         shape = ZapButtonShape,
-        colors = ButtonDefaults.textButtonColors(contentColor = ZapActionText, disabledContentColor = ZapText3),
+        colors = ButtonDefaults.textButtonColors(contentColor = colors.actionText, disabledContentColor = colors.text3),
         contentPadding = PaddingValues(horizontal = ZapSpacing.space2),
         modifier = modifier,
     ) {
@@ -270,11 +244,12 @@ enum class BadgeTone { Verified, Warning, Danger, Neutral }
 /** 26 dp pill in a 12% tint of its color. Always words, never a bare icon or score. [emoji] leads the words, as a warning sign does. */
 @Composable
 fun ZapBadge(text: String, tone: BadgeTone, modifier: Modifier = Modifier, icon: Int? = null, emoji: String? = null) {
+    val colors = ZapTheme.colors
     val (background, foreground) = when (tone) {
-        BadgeTone.Verified -> ZapVerifiedTint to ZapVerified
-        BadgeTone.Warning -> ZapWarningTint to ZapWarning
-        BadgeTone.Danger -> ZapDangerTint to ZapDanger
-        BadgeTone.Neutral -> ZapSurface3 to ZapText2
+        BadgeTone.Verified -> colors.verifiedTint to colors.verified
+        BadgeTone.Warning -> colors.warningTint to colors.warning
+        BadgeTone.Danger -> colors.dangerTint to colors.danger
+        BadgeTone.Neutral -> colors.surface3 to colors.text2
     }
     Box(
         contentAlignment = Alignment.Center,
@@ -302,15 +277,16 @@ fun ZapChip(
     leadingIcon: Int? = null,
     trailingIcon: Int? = null,
 ) {
-    val foreground = if (selected) ZapActionText else ZapText2
+    val colors = ZapTheme.colors
+    val foreground = if (selected) colors.actionText else colors.text2
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp),
         modifier = modifier
             .height(30.dp)
             .clip(RoundedCornerShape(ZapRadius.full))
-            .background(if (selected) ZapActionTint else ZapSurface2)
-            .then(if (selected) Modifier.border(1.dp, ZapAction.copy(alpha = 0.55f), RoundedCornerShape(ZapRadius.full)) else Modifier)
+            .background(if (selected) colors.actionTint else colors.surface2)
+            .then(if (selected) Modifier.border(1.dp, colors.action.copy(alpha = 0.55f), RoundedCornerShape(ZapRadius.full)) else Modifier)
             .clickable(role = Role.Button, onClick = onClick)
             .padding(start = if (leadingIcon != null) 10.dp else 12.dp, end = if (trailingIcon != null) 8.dp else 12.dp),
     ) {
@@ -323,15 +299,16 @@ fun ZapChip(
 /** Update counts: cobalt with white tabular digits. An update is an action, not an error. */
 @Composable
 fun ZapCountBadge(count: Int, modifier: Modifier = Modifier) {
+    val colors = ZapTheme.colors
     Box(
         contentAlignment = Alignment.Center,
         modifier = modifier
             .heightIn(min = 20.dp)
             .clip(RoundedCornerShape(ZapRadius.full))
-            .background(ZapAction)
+            .background(colors.action)
             .padding(horizontal = 6.dp),
     ) {
-        Text(count.toString(), color = ZapOnAction, style = MaterialTheme.typography.labelMedium)
+        Text(count.toString(), color = colors.onAction, style = MaterialTheme.typography.labelMedium)
     }
 }
 
@@ -368,16 +345,17 @@ fun versionStatusOf(app: AppRecord): VersionStatus? {
  */
 @Composable
 fun InstalledBadge(modifier: Modifier = Modifier, updateAvailable: Boolean = false) {
+    val colors = ZapTheme.colors
     val label = stringResource(if (updateAvailable) R.string.installed_update_mark else R.string.installed_mark)
     val icon = if (updateAvailable) R.drawable.ic_clock else VersionStatus.Current.icon
     Box(
         contentAlignment = Alignment.Center,
         modifier = modifier
             .size(20.dp)
-            .background(ZapCanvas, CircleShape)
+            .background(colors.canvas, CircleShape)
             .padding(2.dp)
             .clip(CircleShape)
-            .background(ZapBrand)
+            .background(colors.brand)
             .semantics { contentDescription = label },
     ) {
         Icon(painterResource(icon), contentDescription = null, tint = Color.White, modifier = Modifier.size(10.dp))
@@ -427,7 +405,7 @@ fun VersionPill(
         modifier = modifier
             .height(PillHeight.withFontScale())
             .clip(RoundedCornerShape(ZapRadius.full))
-            .background(ZapBrand)
+            .background(ZapTheme.colors.brand)
             .semantics(mergeDescendants = true) { contentDescription = spoken }
             .padding(start = PillPadding, end = if (status != null) PillIconEnd else PillPadding),
     ) { measurables, constraints ->
@@ -484,7 +462,7 @@ private fun VersionPillArrow() {
 
 // ---- Containers ----
 
-/** Surface-2 card for checkable facts (Latest release, with its privacy and security read). Never nested in another card. */
+/** Card for checkable facts (Latest release, with its privacy and security read). Never nested in another card. */
 @Composable
 fun EvidenceCard(
     title: String,
@@ -497,12 +475,13 @@ fun EvidenceCard(
     trailing: (@Composable () -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
+    val colors = ZapTheme.colors
     Column(
         verticalArrangement = Arrangement.spacedBy(ZapSpacing.space2),
         modifier = modifier
             .clip(RoundedCornerShape(ZapRadius.lg))
-            .background(ZapSurface2)
-            .border(1.dp, ZapLine, RoundedCornerShape(ZapRadius.lg))
+            .background(colors.elevated)
+            .border(1.dp, colors.line, RoundedCornerShape(ZapRadius.lg))
             .then(if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick).testTag(actionTag) else Modifier)
             .padding(contentPadding),
     ) {
@@ -525,20 +504,21 @@ fun EvidenceLine(
     /** Replaces [detail] when the sentence holds something that is not text, such as where the app comes from. */
     detailContent: (@Composable () -> Unit)? = null,
 ) {
+    val colors = ZapTheme.colors
     Row(horizontalArrangement = Arrangement.spacedBy(ZapSpacing.space2), modifier = modifier) {
         Icon(
             painterResource(if (checked) R.drawable.ic_check else if (warning) R.drawable.ic_unverified else R.drawable.ic_info),
             contentDescription = null,
-            tint = if (checked) ZapVerified else if (warning) ZapWarning else ZapText3,
+            tint = if (checked) colors.verified else if (warning) colors.warning else colors.text3,
             modifier = Modifier.size(18.dp).padding(top = 1.dp),
         )
         Column(Modifier.weight(1f)) {
-            Text(text, style = MaterialTheme.typography.bodyMedium, color = ZapText)
+            Text(text, style = MaterialTheme.typography.bodyMedium, color = colors.text)
             if (detailContent != null) {
                 detailContent()
             } else {
                 detail?.takeIf { it.isNotBlank() }?.let {
-                    Text(it, style = MaterialTheme.typography.bodySmall, color = ZapText2)
+                    Text(it, style = MaterialTheme.typography.bodySmall, color = colors.text2)
                 }
             }
         }
@@ -548,9 +528,10 @@ fun EvidenceLine(
 /** Key and value; the value uses tabular figures so columns align. */
 @Composable
 fun EvidenceValue(label: String, value: String, modifier: Modifier = Modifier) {
+    val colors = ZapTheme.colors
     Row(horizontalArrangement = Arrangement.spacedBy(ZapSpacing.space3), modifier = modifier.fillMaxWidth()) {
-        Text(label, color = ZapText3, style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(0.4f))
-        Text(value, color = ZapText, style = MaterialTheme.typography.labelMedium, modifier = Modifier.weight(0.6f))
+        Text(label, color = colors.text3, style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(0.4f))
+        Text(value, color = colors.text, style = MaterialTheme.typography.labelMedium, modifier = Modifier.weight(0.6f))
     }
 }
 
@@ -560,23 +541,24 @@ fun EmptyRow(
     text: String,
     modifier: Modifier = Modifier,
     icon: Int = R.drawable.ic_info,
-    iconTint: Color = ZapText3,
+    iconTint: Color = ZapTheme.colors.text3,
     onClick: (() -> Unit)? = null,
 ) {
+    val colors = ZapTheme.colors
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(ZapSpacing.space3),
         modifier = modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(ZapRadius.md))
-            .background(ZapSurface1)
+            .background(colors.surface1)
             .then(onClick?.let { Modifier.clickable(onClick = it) } ?: Modifier)
             .padding(ZapSpacing.space4),
     ) {
         Icon(painterResource(icon), contentDescription = null, tint = iconTint, modifier = Modifier.size(20.dp))
-        Text(text, color = ZapText2, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+        Text(text, color = colors.text2, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
         if (onClick != null) {
-            Icon(painterResource(R.drawable.ic_chevron_right), null, tint = ZapText3, modifier = Modifier.size(18.dp))
+            Icon(painterResource(R.drawable.ic_chevron_right), null, tint = colors.text3, modifier = Modifier.size(18.dp))
         }
     }
 }
@@ -616,18 +598,19 @@ fun GroupHeader(
 /** Neutral 16 dp count beside a title; quieter than [ZapCountBadge], which marks updates. */
 @Composable
 internal fun GroupCount(count: Int, modifier: Modifier = Modifier) {
+    val colors = ZapTheme.colors
     Box(
         contentAlignment = Alignment.Center,
         modifier = modifier
             .defaultMinSize(minWidth = 16.dp)
             .height(16.dp)
             .clip(RoundedCornerShape(ZapRadius.full))
-            .background(ZapSurface3)
+            .background(colors.surface3)
             .padding(horizontal = 5.dp),
     ) {
         Text(
             count.toString(),
-            color = ZapText2,
+            color = colors.text2,
             style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.5.sp, lineHeight = 12.75.sp, fontFeatureSettings = "tnum"),
         )
     }
@@ -641,15 +624,16 @@ fun SettingsRow(
     modifier: Modifier = Modifier,
     subtitle: String? = null,
     onClick: (() -> Unit)? = null,
-    titleColor: Color = ZapText,
+    titleColor: Color = ZapTheme.colors.text,
     /** An icon ahead of the text. */
     leading: (@Composable () -> Unit)? = null,
     trailing: (@Composable () -> Unit)? = if (onClick != null) {
-        { Icon(painterResource(R.drawable.ic_chevron_right), null, tint = ZapText3, modifier = Modifier.size(18.dp)) }
+        { Icon(painterResource(R.drawable.ic_chevron_right), null, tint = ZapTheme.colors.text3, modifier = Modifier.size(18.dp)) }
     } else {
         null
     },
 ) {
+    val colors = ZapTheme.colors
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(ZapSpacing.space3),
@@ -662,7 +646,7 @@ fun SettingsRow(
         leading?.invoke()
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(title, color = titleColor, style = MaterialTheme.typography.bodyLarge)
-            subtitle?.let { Text(it, color = ZapText2, style = MaterialTheme.typography.bodySmall) }
+            subtitle?.let { Text(it, color = colors.text2, style = MaterialTheme.typography.bodySmall) }
         }
         trailing?.invoke()
     }
@@ -689,18 +673,19 @@ fun SwitchRow(
 /** The app's switch, display only: the row around it handles the tap. */
 @Composable
 fun ZapSwitch(checked: Boolean, modifier: Modifier = Modifier, enabled: Boolean = true) {
+    val colors = ZapTheme.colors
     Switch(
         checked = checked,
         onCheckedChange = null,
         modifier = modifier,
         enabled = enabled,
         colors = SwitchDefaults.colors(
-            checkedTrackColor = ZapAction,
+            checkedTrackColor = colors.action,
             checkedThumbColor = Color.White,
-            checkedBorderColor = ZapAction,
-            uncheckedTrackColor = ZapSurface4,
+            checkedBorderColor = colors.action,
+            uncheckedTrackColor = colors.surface4,
             uncheckedThumbColor = Color.White,
-            uncheckedBorderColor = ZapSurface4,
+            uncheckedBorderColor = colors.surface4,
         ),
     )
 }
@@ -708,12 +693,13 @@ fun ZapSwitch(checked: Boolean, modifier: Modifier = Modifier, enabled: Boolean 
 /** Rows in one surface-1 group, separated by hairlines. */
 @Composable
 fun SettingsGroup(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
+    val colors = ZapTheme.colors
     Column(
         modifier = modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(ZapRadius.lg))
-            .background(ZapSurface1)
-            .border(1.dp, ZapLine, RoundedCornerShape(ZapRadius.lg)),
+            .background(colors.surface1)
+            .border(1.dp, colors.line, RoundedCornerShape(ZapRadius.lg)),
         content = content,
     )
 }
@@ -731,12 +717,13 @@ fun <T> ZapSegmented(
     count: (T) -> Int? = { null },
     tag: (T) -> String = { "segment:$it" },
 ) {
+    val colors = ZapTheme.colors
     Row(
         modifier = modifier
             .fillMaxWidth()
             .heightIn(min = 36.dp)
             .clip(RoundedCornerShape(ZapRadius.full))
-            .background(ZapSurface2)
+            .background(colors.surface2)
             .padding(3.dp),
     ) {
         options.forEach { option ->
@@ -748,14 +735,14 @@ fun <T> ZapSegmented(
                     .weight(1f)
                     .heightIn(min = 30.dp)
                     .clip(RoundedCornerShape(ZapRadius.full))
-                    .background(if (active) ZapSurface4 else Color.Transparent)
+                    .background(if (active) colors.activeSegment else Color.Transparent)
                     .selectable(selected = active, role = Role.Tab, onClick = { onSelect(option) })
                     .padding(horizontal = ZapSpacing.space1)
                     .testTag(tag(option)),
             ) {
                 Text(
                     label(option),
-                    color = if (active) ZapText else ZapText2,
+                    color = if (active) colors.text else colors.text2,
                     style = MaterialTheme.typography.labelLarge,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -763,7 +750,7 @@ fun <T> ZapSegmented(
                 count(option)?.takeIf { it > 0 }?.let {
                     Text(
                         " $it",
-                        color = if (active) ZapActionText else ZapText3,
+                        color = if (active) colors.actionText else colors.text3,
                         style = MaterialTheme.typography.labelMedium,
                     )
                 }

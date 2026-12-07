@@ -51,15 +51,10 @@ import coil3.compose.AsyncImage
 import dev.zapstore.app.CdnImageVariant
 import dev.zapstore.app.MarkdownText
 import dev.zapstore.app.R
-import dev.zapstore.app.ZapActionText
 import dev.zapstore.app.isHttpUrl
-import dev.zapstore.app.ZapCanvas
-import dev.zapstore.app.ZapLine
-import dev.zapstore.app.ZapText3
 import dev.zapstore.app.ZapRadius
 import dev.zapstore.app.ZapSpacing
-import dev.zapstore.app.ZapSurface3
-import dev.zapstore.app.ZapText2
+import dev.zapstore.app.ZapTheme
 import dev.zapstore.app.cdnImageUrl
 import dev.zapstore.app.components.AppDetailHead
 import dev.zapstore.app.components.scrollParallax
@@ -258,7 +253,7 @@ fun AppDetailScreen(
                                     .width(120.dp)
                                     .height(208.dp)
                                     .clip(RoundedCornerShape(ZapRadius.md))
-                                    .background(ZapSurface3)
+                                    .background(ZapTheme.colors.surface3)
                                     .clickable { selectedScreenshot = app.screenshots.indexOf(url) },
                             ) {
                                 AsyncImage(
@@ -287,14 +282,14 @@ fun AppDetailScreen(
                     if (about.isNotBlank()) {
                         MarkdownText(
                             value = about,
-                            color = ZapText2,
+                            color = ZapTheme.colors.text2,
                             style = MaterialTheme.typography.bodyLarge,
                             onOpenUrl = onOpenUrl,
                             collapsible = generated.isEmpty(),
                         )
                     } else {
                         // Said out loud, as on the web page, instead of leaving the section out.
-                        Text(stringResource(R.string.no_description), color = ZapText2, style = MaterialTheme.typography.bodyLarge)
+                        Text(stringResource(R.string.no_description), color = ZapTheme.colors.text2, style = MaterialTheme.typography.bodyLarge)
                     }
                     if (generated.isNotEmpty()) {
                         AboutSourceNote(
@@ -373,7 +368,7 @@ fun AppDetailScreen(
                 item(key = "otherCommentsHeader", contentType = "header") {
                     Column(Modifier.padding(top = ZapSpacing.space4).testTag("otherComments")) {
                         GroupHeader(stringResource(R.string.other_comments))
-                        Text(stringResource(R.string.other_comments_hint), color = ZapText3, style = MaterialTheme.typography.bodySmall)
+                        Text(stringResource(R.string.other_comments_hint), color = ZapTheme.colors.text3, style = MaterialTheme.typography.bodySmall)
                     }
                 }
                 items(other, key = { "other:${it.first().key}" }, contentType = { "thread" }) { block ->
@@ -538,6 +533,7 @@ private fun CompactAppHeader(
     more: @Composable () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val colors = ZapTheme.colors
     val animate = animationsEnabled()
     val shown by remember { derivedStateOf { collapse() > COMPACT_START } }
     if (!shown) return
@@ -546,7 +542,7 @@ private fun CompactAppHeader(
         modifier
             .fillMaxWidth()
             .graphicsLayer { alpha = if (animate) reveal() else 1f }
-            .background(ZapCanvas)
+            .background(colors.canvas)
             .testTag("compactHeader"),
     ) {
         Row(
@@ -580,13 +576,14 @@ private fun CompactAppHeader(
             )
             more()
         }
-        HorizontalDivider(color = ZapLine)
+        HorizontalDivider(color = colors.line)
     }
 }
 
 /** The web caption under an enriched about: the generated line, and a swap to the developer's own text when it exists. */
 @Composable
 private fun AboutSourceNote(showingOriginal: Boolean, canSwap: Boolean, onSwap: () -> Unit) {
+    val colors = ZapTheme.colors
     val lead = stringResource(if (showingOriginal) R.string.original_description else R.string.summary_generated)
     val link = if (canSwap) stringResource(if (showingOriginal) R.string.view_summary else R.string.view_original) else null
     Text(
@@ -597,13 +594,13 @@ private fun AboutSourceNote(showingOriginal: Boolean, canSwap: Boolean, onSwap: 
                 withLink(
                     LinkAnnotation.Clickable(
                         tag = "about-swap",
-                        styles = TextLinkStyles(SpanStyle(color = ZapActionText)),
+                        styles = TextLinkStyles(SpanStyle(color = colors.actionText)),
                         linkInteractionListener = { onSwap() },
                     ),
                 ) { append(link) }
             }
         },
-        color = ZapText3,
+        color = colors.text3,
         style = MaterialTheme.typography.bodySmall,
         modifier = Modifier.testTag(if (showingOriginal) "viewSummary" else "summaryGenerated"),
     )

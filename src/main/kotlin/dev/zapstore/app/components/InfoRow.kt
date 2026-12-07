@@ -3,10 +3,8 @@ package dev.zapstore.app.components
 import android.content.ClipData
 import dev.zapstore.app.R
 import dev.zapstore.app.Toasts
-import dev.zapstore.app.ZapActionText
-import dev.zapstore.app.ZapText
 import dev.zapstore.app.ZapSpacing
-import dev.zapstore.app.ZapText3
+import dev.zapstore.app.ZapTheme
 import dev.zapstore.app.isHttpUrl
 
 import androidx.compose.foundation.clickable
@@ -61,7 +59,7 @@ fun InfoRow(
             if (link?.let(::isHttpUrl) == true) {
                 Text(
                     text = value,
-                    color = ZapActionText,
+                    color = ZapTheme.colors.actionText,
                     style = MaterialTheme.typography.bodyMedium,
                     textAlign = TextAlign.End,
                     maxLines = 1,
@@ -73,7 +71,7 @@ fun InfoRow(
             } else {
                 Text(
                     text = value,
-                    color = ZapText,
+                    color = ZapTheme.colors.text,
                     style = MaterialTheme.typography.bodyMedium,
                     textAlign = TextAlign.End,
                     maxLines = 1,
@@ -89,7 +87,7 @@ fun InfoRow(
                 Icon(
                     painter = painterResource(R.drawable.ic_copy),
                     contentDescription = stringResource(R.string.copy),
-                    tint = ZapText3,
+                    tint = ZapTheme.colors.text3,
                     modifier = Modifier.size(14.dp),
                 )
             }
@@ -126,16 +124,17 @@ fun EvidenceField(
     copyable: Boolean = true,
     onClick: (() -> Unit)? = null,
 ) {
+    val colors = ZapTheme.colors
     val copy = rememberCopier()
     val copyLabel = stringResource(R.string.copy)
     Row(verticalAlignment = Alignment.CenterVertically, modifier = modifier.fillMaxWidth()) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(ZapSpacing.space1)) {
-            Text(label, color = ZapText3, style = MaterialTheme.typography.labelMedium)
+            Text(label, color = colors.text3, style = MaterialTheme.typography.labelMedium)
             val linked = link?.let(::isHttpUrl) == true
             val open: (() -> Unit)? = onClick ?: if (linked) ({ onOpenUrl(link.orEmpty()) }) else null
             Text(
                 text = value,
-                color = if (open != null) ZapActionText else ZapText,
+                color = if (open != null) colors.actionText else colors.text,
                 style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum"),
                 modifier = if (open != null) Modifier.clickable(onClick = open) else Modifier,
             )
@@ -145,7 +144,7 @@ fun EvidenceField(
                 Icon(
                     painter = painterResource(R.drawable.ic_copy),
                     contentDescription = "$copyLabel $label",
-                    tint = ZapText3,
+                    tint = colors.text3,
                     modifier = Modifier.size(16.dp),
                 )
             }

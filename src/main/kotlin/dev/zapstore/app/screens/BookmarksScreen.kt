@@ -16,8 +16,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import dev.zapstore.app.R
-import dev.zapstore.app.ZapCanvas
 import dev.zapstore.app.ZapSpacing
+import dev.zapstore.app.ZapTheme
 import dev.zapstore.app.components.AppRow
 import dev.zapstore.app.components.EmptyRow
 import dev.zapstore.app.components.StackFace
@@ -71,7 +71,7 @@ fun BookmarksScreen(
     modifier: Modifier = Modifier,
 ) {
     LazyColumn(
-        modifier = modifier.fillMaxSize().background(ZapCanvas).testTag("bookmarksList"),
+        modifier = modifier.fillMaxSize().background(ZapTheme.colors.canvas).testTag("bookmarksList"),
         contentPadding = PaddingValues(start = ZapSpacing.space4, end = ZapSpacing.space4, top = ZapSpacing.space2, bottom = ZapSpacing.space8),
     ) {
         item(key = "title") {

@@ -27,10 +27,8 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import dev.zapstore.app.MarkdownText
 import dev.zapstore.app.R
-import dev.zapstore.app.ZapCanvas
-import dev.zapstore.app.ZapSurface2
 import dev.zapstore.app.ZapSpacing
-import dev.zapstore.app.ZapText2
+import dev.zapstore.app.ZapTheme
 import dev.zapstore.app.components.GroupHeader
 import dev.zapstore.app.components.LocalSocial
 import dev.zapstore.app.components.ShareButton
@@ -74,12 +72,13 @@ fun ProfileScreen(
         state.activityCanLoadMore,
         onLoadMoreActivity,
     )
+    val colors = ZapTheme.colors
     val noActivity = stringResource(R.string.no_person_activity)
     LazyColumn(
         state = listState,
         modifier = modifier
             .fillMaxSize()
-            .background(ZapCanvas)
+            .background(colors.canvas)
             .navigationBarsPadding(),
         contentPadding = PaddingValues(bottom = ZapSpacing.space8),
         verticalArrangement = Arrangement.spacedBy(ZapSpacing.space4),
@@ -95,7 +94,7 @@ fun ProfileScreen(
                     modifier = Modifier
                         .size(ZapSpacing.space16)
                         .clip(CircleShape)
-                        .background(ZapSurface2),
+                        .background(colors.surface2),
                     contentAlignment = Alignment.Center,
                 ) {
                     ProfileImage(
@@ -128,7 +127,7 @@ fun ProfileScreen(
             item {
                 MarkdownText(
                     value = about,
-                    color = ZapText2,
+                    color = colors.text2,
                     style = MaterialTheme.typography.bodyLarge,
                     onOpenUrl = onOpenUrl,
                     mentions = state.mentions,

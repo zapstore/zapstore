@@ -27,11 +27,10 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import dev.zapstore.app.R
+import dev.zapstore.app.ThemeMode
 import dev.zapstore.app.UpdateInterval
-import dev.zapstore.app.ZapDanger
-import dev.zapstore.app.ZapLine
 import dev.zapstore.app.ZapSpacing
-import dev.zapstore.app.ZapText2
+import dev.zapstore.app.ZapTheme
 import dev.zapstore.app.components.EvidenceText
 import dev.zapstore.app.components.GroupHeader
 import dev.zapstore.app.AppConfig
@@ -63,12 +62,12 @@ fun SettingsSection(
     onWipe: () -> Unit,
     modifier: Modifier = Modifier,
     onSignOut: () -> Unit = {},
+    onThemeModeChange: (ThemeMode) -> Unit = {},
     onUpdateIntervalChange: (UpdateInterval) -> Unit = {},
     onSyncIntervalChange: (SyncInterval) -> Unit = {},
     onAnyNetworkChange: (Boolean) -> Unit = {},
     onOpenDiagnostics: () -> Unit = {},
     onBugReportsChange: (Boolean) -> Unit = {},
-    onUsageCountChange: (Boolean) -> Unit = {},
     onSocialChange: (Boolean) -> Unit = {},
     onOpenUrl: (String) -> Unit = {},
     onBackUpKey: () -> Unit = {},
@@ -103,6 +102,15 @@ fun SettingsSection(
     ) {
         if (!keys) {
                 Text(text = stringResource(R.string.settings), style = MaterialTheme.typography.headlineSmall)
+                GroupHeader(stringResource(R.string.theme), Modifier.padding(top = ZapSpacing.space4))
+                ZapSegmented(
+                    options = ThemeMode.entries,
+                    selected = state.deviceState.themeMode,
+                    onSelect = onThemeModeChange,
+                    label = { stringResource(it.labelRes()) },
+                    tag = { "themeMode:${it.name}" },
+                )
+
                 GroupHeader(stringResource(R.string.updates), Modifier.padding(top = ZapSpacing.space4))
                 ZapSegmented(
                     options = UpdateInterval.entries,
@@ -141,7 +149,7 @@ fun SettingsSection(
                             trailing = null,
                             modifier = Modifier.testTag("walletConnected"),
                         )
-                        HorizontalDivider(color = ZapLine)
+                        HorizontalDivider(color = ZapTheme.colors.line)
                         SettingsRow(
                             title = stringResource(R.string.wallet_disconnect),
                             onClick = onDisconnectWallet,
@@ -167,7 +175,7 @@ fun SettingsSection(
                         onCheckedChange = { on -> if (on) onSocialChange(true) else confirmingSocialOff = true },
                         modifier = Modifier.testTag("social"),
                     )
-                    HorizontalDivider(color = ZapLine)
+                    HorizontalDivider(color = ZapTheme.colors.line)
                     SettingsRow(
                         title = stringResource(R.string.account_and_keys),
                         onClick = { keys = true },
@@ -185,35 +193,27 @@ fun SettingsSection(
                         trailing = null,
                         modifier = Modifier.testTag("appVersion"),
                     )
-                    HorizontalDivider(color = ZapLine)
+                    HorizontalDivider(color = ZapTheme.colors.line)
                     SettingsRow(
                         title = stringResource(R.string.source_code),
                         subtitle = AppConfig.SOURCE_URL.removePrefix("https://"),
                         onClick = { onOpenUrl(AppConfig.SOURCE_URL) },
                         modifier = Modifier.testTag("sourceCode"),
                     )
-                    HorizontalDivider(color = ZapLine)
+                    HorizontalDivider(color = ZapTheme.colors.line)
                     SettingsRow(
                         title = stringResource(R.string.diagnostics),
                         subtitle = stringResource(R.string.diagnostics_hint),
                         onClick = onOpenDiagnostics,
                         modifier = Modifier.testTag("openDiagnostics"),
                     )
-                    HorizontalDivider(color = ZapLine)
+                    HorizontalDivider(color = ZapTheme.colors.line)
                     SwitchRow(
                         title = stringResource(R.string.bug_reports),
                         subtitle = stringResource(R.string.bug_reports_hint),
                         checked = state.deviceState.bugReports,
                         onCheckedChange = onBugReportsChange,
                         modifier = Modifier.testTag("bugReports"),
-                    )
-                    HorizontalDivider(color = ZapLine)
-                    SwitchRow(
-                        title = stringResource(R.string.usage_count),
-                        subtitle = stringResource(R.string.usage_count_hint),
-                        checked = state.deviceState.usageCount,
-                        onCheckedChange = onUsageCountChange,
-                        modifier = Modifier.testTag("usageCount"),
                     )
                 }
         } else {
@@ -225,7 +225,7 @@ fun SettingsSection(
                             title = account.pubkey.toNpub().let { "${it.take(12)}…${it.takeLast(6)}" },
                             subtitle = stringResource(R.string.signed_in_with, account.signerPackage),
                         )
-                        HorizontalDivider(color = ZapLine)
+                        HorizontalDivider(color = ZapTheme.colors.line)
                         SettingsRow(
                             title = stringResource(R.string.sign_out),
                             onClick = onSignOut,
@@ -245,21 +245,21 @@ fun SettingsSection(
                         trailing = null,
                     )
                     if (state.account != null && state.deviceState.social) {
-                        HorizontalDivider(color = ZapLine)
+                        HorizontalDivider(color = ZapTheme.colors.line)
                         SettingsRow(
                             title = stringResource(R.string.back_up_key),
                             subtitle = stringResource(R.string.back_up_key_hint),
                             onClick = if (key.busy) null else onBackUpKey,
                             modifier = Modifier.testTag("backUpKey"),
                         )
-                        HorizontalDivider(color = ZapLine)
+                        HorizontalDivider(color = ZapTheme.colors.line)
                         SettingsRow(
                             title = stringResource(R.string.restore_from_signer),
                             onClick = if (key.busy) null else onRestoreFromSigner,
                             modifier = Modifier.testTag("restoreFromSigner"),
                         )
                     }
-                    HorizontalDivider(color = ZapLine)
+                    HorizontalDivider(color = ZapTheme.colors.line)
                     SettingsRow(
                         title = stringResource(R.string.copy_key),
                         subtitle = stringResource(R.string.copy_key_hint),
@@ -267,7 +267,7 @@ fun SettingsSection(
                         trailing = null,
                         modifier = Modifier.testTag("copyKey"),
                     )
-                    HorizontalDivider(color = ZapLine)
+                    HorizontalDivider(color = ZapTheme.colors.line)
                     SettingsRow(
                         title = stringResource(R.string.paste_key),
                         onClick = onOpenPaste,
@@ -378,7 +378,7 @@ private fun CatalogSettings(
         }
         EvidenceText(
             stringResource(R.string.local_storage, Formatter.formatFileSize(context, state.localStorageBytes)),
-            color = ZapText2,
+            color = ZapTheme.colors.text2,
             modifier = Modifier.testTag("localStorage"),
         )
         state.status.error?.let { StatusText(it, Modifier.testTag("catalogError")) }
@@ -402,11 +402,11 @@ private fun CatalogSettings(
                 trailing = null,
                 modifier = Modifier.testTag("catalogsEmpty"),
             )
-            HorizontalDivider(color = ZapLine)
+            HorizontalDivider(color = ZapTheme.colors.line)
         }
         state.catalogs.forEach { catalog ->
             CatalogRow(catalog, onAskRemoveCatalog, canRemove)
-            HorizontalDivider(color = ZapLine)
+            HorizontalDivider(color = ZapTheme.colors.line)
         }
         SettingsRow(
             title = stringResource(R.string.catalog_add),
@@ -449,7 +449,7 @@ private fun CatalogRow(catalog: CatalogUi, onRemove: (CatalogUi) -> Unit, canRem
             {
                 Text(
                     stringResource(R.string.catalog_remove),
-                    color = ZapDanger,
+                    color = ZapTheme.colors.danger,
                     style = MaterialTheme.typography.labelLarge,
                     modifier = Modifier
                         .clickable(role = Role.Button) { onRemove(catalog) }
@@ -495,6 +495,12 @@ private fun networkStatusText(mode: NetworkMode, torState: TorRuntimeState): Str
         TorRuntimeState.Failed -> stringResource(R.string.tor_failed)
         TorRuntimeState.Stopped -> stringResource(R.string.tor_stopped)
     }
+}
+
+private fun ThemeMode.labelRes(): Int = when (this) {
+    ThemeMode.System -> R.string.theme_system
+    ThemeMode.Light -> R.string.theme_light
+    ThemeMode.Dark -> R.string.theme_dark
 }
 
 private fun SyncInterval.labelRes(): Int = when (this) {

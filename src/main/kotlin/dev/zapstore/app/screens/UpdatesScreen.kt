@@ -76,23 +76,10 @@ import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import dev.zapstore.app.BuildConfig
 import dev.zapstore.app.R
-import dev.zapstore.app.ZapAction
-import dev.zapstore.app.ZapCanvas
-import dev.zapstore.app.ZapDanger
-import dev.zapstore.app.ZapDangerFill
-import dev.zapstore.app.ZapOnAction
-import dev.zapstore.app.ZapOnDangerFill
 import dev.zapstore.app.ZapRadius
 import dev.zapstore.app.ZapSize
 import dev.zapstore.app.ZapSpacing
-import dev.zapstore.app.ZapSurface1
-import dev.zapstore.app.ZapSurface3
-import dev.zapstore.app.ZapSurface4
-import dev.zapstore.app.ZapText
-import dev.zapstore.app.ZapText2
-import dev.zapstore.app.ZapText3
-import dev.zapstore.app.ZapVerified
-import dev.zapstore.app.ZapWarning
+import dev.zapstore.app.ZapTheme
 import dev.zapstore.app.largeFont
 import dev.zapstore.app.catalog.AvailableUpdate
 import dev.zapstore.app.catalog.InstalledApp
@@ -241,18 +228,19 @@ fun UpdatesScreen(
 /** The check, then "All up to date". */
 @Composable
 private fun UpToDateRow() {
+    val colors = ZapTheme.colors
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(ZapSpacing.space3),
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(ZapRadius.md))
-            .background(ZapSurface1)
+            .background(colors.surface1)
             .padding(ZapSpacing.space4)
             .testTag("noUpdates"),
     ) {
-        Icon(painterResource(R.drawable.ic_check), contentDescription = null, tint = ZapVerified, modifier = Modifier.size(20.dp))
-        Text(stringResource(R.string.all_up_to_date), color = ZapText2, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+        Icon(painterResource(R.drawable.ic_check), contentDescription = null, tint = colors.verified, modifier = Modifier.size(20.dp))
+        Text(stringResource(R.string.all_up_to_date), color = colors.text2, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
     }
 }
 
@@ -260,7 +248,7 @@ private fun UpToDateRow() {
 private fun CatalogUpdatedText(text: String, modifier: Modifier = Modifier) {
     Text(
         text,
-        color = ZapText3,
+        color = ZapTheme.colors.text3,
         style = MaterialTheme.typography.labelMedium.copy(fontSize = 11.75.sp, lineHeight = 14.75.sp),
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
@@ -291,18 +279,19 @@ private fun CatalogEpochs(epochs: List<Long>) {
 /** Gray pill reading `EPOCH 24`. */
 @Composable
 private fun EpochPill(epoch: Long) {
+    val colors = ZapTheme.colors
     Box(
         contentAlignment = Alignment.Center,
         modifier = Modifier
             .defaultMinSize(minHeight = 16.dp)
             .clip(RoundedCornerShape(ZapRadius.full))
-            .background(ZapSurface3)
+            .background(colors.surface3)
             .padding(horizontal = 6.dp, vertical = 1.dp)
             .testTag("catalogEpoch"),
     ) {
         Text(
             stringResource(R.string.catalog_epoch_pill, epoch),
-            color = ZapText2,
+            color = colors.text2,
             style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.5.sp, lineHeight = 12.75.sp, fontFeatureSettings = "tnum"),
         )
     }
@@ -455,7 +444,7 @@ private fun LazyListScope.updatesSection(
 private fun InstallerLabel(name: String) {
     Text(
         stringResource(R.string.installed_by, name),
-        color = ZapText3,
+        color = ZapTheme.colors.text3,
         style = MaterialTheme.typography.labelMedium,
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
@@ -478,18 +467,19 @@ private fun LazyListScope.checkedItem(state: UpdatesUiState) {
  */
 @Composable
 private fun CatalogChecked(text: String, failed: Boolean) {
+    val text3 = ZapTheme.colors.text3
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(ZapSpacing.space1),
         modifier = Modifier.padding(top = ZapSpacing.space2, bottom = ZapSpacing.space1),
     ) {
-        Icon(painterResource(R.drawable.ic_refresh), contentDescription = null, tint = ZapText3, modifier = Modifier.size(12.dp))
+        Icon(painterResource(R.drawable.ic_refresh), contentDescription = null, tint = text3, modifier = Modifier.size(12.dp))
         CatalogUpdatedText(text, modifier = Modifier.weight(1f, fill = false))
         if (failed) {
             Icon(
                 painterResource(R.drawable.ic_close),
                 contentDescription = stringResource(R.string.last_check_failed),
-                tint = ZapText3,
+                tint = text3,
                 modifier = Modifier.size(12.dp).testTag("catalogCheckFailed"),
             )
         }
@@ -640,7 +630,7 @@ private fun StoreGroupHeader(name: String, appId: String, count: Int, modifier: 
     ) {
         Text(
             name,
-            color = ZapText2,
+            color = ZapTheme.colors.text2,
             style = MaterialTheme.typography.labelLarge,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
@@ -648,7 +638,7 @@ private fun StoreGroupHeader(name: String, appId: String, count: Int, modifier: 
         if (id != null) {
             Text(
                 id,
-                color = ZapText3,
+                color = ZapTheme.colors.text3,
                 style = MaterialTheme.typography.labelMedium,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -686,8 +676,8 @@ private fun LazyListScope.ignoredSection(
         val resume = RowAction(
             label = stringResource(R.string.resume),
             icon = R.drawable.ic_update,
-            background = ZapAction,
-            foreground = ZapOnAction,
+            background = ZapTheme.colors.action,
+            foreground = ZapTheme.colors.onAction,
             tag = "resume:$id",
             onClick = { onResumeUpdates(id) },
         )
@@ -824,8 +814,9 @@ private fun SwipeActions(
                     },
                 ),
         ) {
-            // A plate is the gray of a stack card, with its corners; the buttons stay hidden behind it.
-            Box(if (plate) Modifier.clip(RoundedCornerShape(ZapRadius.md)).background(ZapSurface1) else Modifier.background(ZapCanvas)) { content() }
+            // A plate is the surface of a stack card, with its corners; the buttons stay hidden behind it.
+            val colors = ZapTheme.colors
+            Box(if (plate) Modifier.clip(RoundedCornerShape(ZapRadius.md)).background(colors.surface1) else Modifier.background(colors.canvas)) { content() }
             if (opened) {
                 // An open row swallows taps so one tap closes it instead of opening the app.
                 Box(Modifier.matchParentSize().clickable(interactionSource = null, indication = null) { settle(0f) })
@@ -839,7 +830,7 @@ private fun ignoreAction(appId: String, onIgnore: (String) -> Unit) = RowAction(
     label = stringResource(R.string.action_ignore_updates),
     icon = R.drawable.ic_close,
     background = SwipeIgnore,
-    foreground = ZapOnAction,
+    foreground = ZapTheme.colors.onAction,
     tag = "ignore:$appId",
     onClick = { onIgnore(appId) },
 )
@@ -849,7 +840,7 @@ private fun cancelAction(appId: String, onCancel: (String) -> Unit) = RowAction(
     label = stringResource(R.string.install_cancel),
     icon = R.drawable.ic_close,
     background = SwipeDanger,
-    foreground = ZapOnAction,
+    foreground = ZapTheme.colors.onAction,
     tag = "cancelInstall:$appId",
     onClick = { onCancel(appId) },
 )
@@ -860,7 +851,7 @@ private fun uninstallAction(app: AppRecord, onUninstall: (AppRecord) -> Unit) = 
     label = stringResource(R.string.uninstall),
     icon = R.drawable.ic_trash,
     background = SwipeDanger,
-    foreground = ZapOnAction,
+    foreground = ZapTheme.colors.onAction,
     tag = "uninstall:${app.appId}",
     onClick = { onUninstall(app) },
 )
@@ -961,15 +952,16 @@ private fun UpdateButton(
     val failed = phase == TaskPhase.Failed
     val reinstall = failed && task?.needsReinstall == true
     val fraction = task?.total?.takeIf { it > 0 }?.let { (task.received.toFloat() / it).coerceIn(0f, 1f) }
+    val colors = ZapTheme.colors
     val base = when {
-        paused -> ZapSurface4
-        failed -> ZapDangerFill
-        else -> ZapAction
+        paused -> colors.surface3
+        failed -> colors.dangerFill
+        else -> colors.action
     }
     val content = when {
-        paused -> ZapText
-        failed -> ZapOnDangerFill
-        else -> ZapOnAction
+        paused -> colors.text
+        failed -> colors.onDangerFill
+        else -> colors.onAction
     }
     Row(
         modifier = modifier
@@ -1030,11 +1022,12 @@ private val UpdateButtonWidth = 138.dp
 
 @Composable
 private fun OtherInstalledRow(installed: InstalledApp, onUninstall: () -> Unit) {
+    val colors = ZapTheme.colors
     val uninstall = RowAction(
         label = stringResource(R.string.uninstall),
         icon = R.drawable.ic_trash,
-        background = ZapDanger,
-        foreground = ZapOnAction,
+        background = colors.danger,
+        foreground = colors.onAction,
         tag = "uninstall:${installed.packageId}",
         onClick = onUninstall,
     )
@@ -1050,7 +1043,7 @@ private fun OtherInstalledRow(installed: InstalledApp, onUninstall: () -> Unit) 
             AppIcon(title = installed.label, iconUrl = null, size = 40.dp)
             Column(Modifier.weight(1f)) {
                 Text(installed.label, style = MaterialTheme.typography.titleSmall, maxLines = 1)
-                Text(installed.packageId, color = ZapText2, style = MaterialTheme.typography.labelMedium, maxLines = 1)
+                Text(installed.packageId, color = colors.text2, style = MaterialTheme.typography.labelMedium, maxLines = 1)
             }
         }
     }

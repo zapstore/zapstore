@@ -34,7 +34,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import dev.zapstore.app.R
-import dev.zapstore.app.ZapCanvas
+import dev.zapstore.app.ZapTheme
 import dev.zapstore.app.components.AuthorByline
 import dev.zapstore.app.components.LoadingIndicator
 import dev.zapstore.app.components.LocalSocial
@@ -81,7 +81,7 @@ fun StackDetailScreen(
         state = listState,
         modifier = modifier
             .fillMaxSize()
-            .background(ZapCanvas)
+            .background(ZapTheme.colors.canvas)
             .windowInsetsPadding(WindowInsets.safeDrawing),
         contentPadding = PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 36.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),

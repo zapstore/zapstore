@@ -26,8 +26,7 @@ import dev.zapstore.app.AppLog
 import dev.zapstore.app.R
 import dev.zapstore.app.ZapRadius
 import dev.zapstore.app.ZapSpacing
-import dev.zapstore.app.ZapSurface1
-import dev.zapstore.app.ZapText2
+import dev.zapstore.app.ZapTheme
 import dev.zapstore.app.components.EmptyRow
 import dev.zapstore.app.components.LoadingIndicator
 import dev.zapstore.app.components.ZapButton
@@ -74,6 +73,7 @@ fun DiagnosticsScreen(
     onClear: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val colors = ZapTheme.colors
     val scroll = rememberScrollState()
     LaunchedEffect(log) { if (log != null) scroll.scrollTo(scroll.maxValue) }
     Column(
@@ -83,7 +83,7 @@ fun DiagnosticsScreen(
         verticalArrangement = Arrangement.spacedBy(ZapSpacing.space3),
     ) {
         Text(stringResource(R.string.diagnostics), style = MaterialTheme.typography.headlineSmall)
-        Text(stringResource(R.string.diagnostics_hint), color = ZapText2, style = MaterialTheme.typography.bodyMedium)
+        Text(stringResource(R.string.diagnostics_hint), color = colors.text2, style = MaterialTheme.typography.bodyMedium)
         when {
             log == null -> LoadingIndicator()
             log.isBlank() -> EmptyRow(stringResource(R.string.diagnostics_empty))
@@ -92,12 +92,12 @@ fun DiagnosticsScreen(
                     .weight(1f)
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(ZapRadius.md))
-                    .background(ZapSurface1),
+                    .background(colors.surface1),
             ) {
                 Text(
                     text = log,
                     style = MaterialTheme.typography.bodySmall,
-                    color = ZapText2,
+                    color = colors.text2,
                     modifier = Modifier
                         .verticalScroll(scroll)
                         .horizontalScroll(rememberScrollState())

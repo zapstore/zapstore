@@ -38,11 +38,7 @@ import dev.zapstore.app.AppConfig
 import dev.zapstore.app.R
 import dev.zapstore.app.ZapMarkdown
 import dev.zapstore.app.ZapSpacing
-import dev.zapstore.app.ZapText
-import dev.zapstore.app.ZapSurface3
-import dev.zapstore.app.ZapText2
-import dev.zapstore.app.ZapText3
-import dev.zapstore.app.ZapWarning
+import dev.zapstore.app.ZapTheme
 import dev.zapstore.app.components.AppIcon
 import dev.zapstore.app.components.EmptyRow
 import dev.zapstore.app.components.LoadingIndicator
@@ -270,7 +266,7 @@ private fun SocialRow(
 
 @Composable
 private fun Ago(createdAt: Long) {
-    Text(agoLabel(createdAt), color = ZapText3, style = AgoTimeStyle, maxLines = 1, modifier = Modifier.padding(top = 1.dp))
+    Text(agoLabel(createdAt), color = ZapTheme.colors.text3, style = AgoTimeStyle, maxLines = 1, modifier = Modifier.padding(top = 1.dp))
 }
 
 /** A row's about or comment, one line under the first. */
@@ -278,7 +274,7 @@ private fun Ago(createdAt: Long) {
 private fun SecondLine(text: String, modifier: Modifier = Modifier, italic: Boolean = false, gap: Dp = ACTIVITY_GAP) {
     Text(
         text,
-        color = ZapText2,
+        color = ZapTheme.colors.text2,
         style = MaterialTheme.typography.bodyMedium.copy(fontStyle = if (italic) FontStyle.Italic else FontStyle.Normal),
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
@@ -289,7 +285,7 @@ private fun SecondLine(text: String, modifier: Modifier = Modifier, italic: Bool
 /** A small circular avatar, [ACTIVITY_ICON] wide unless [size] says otherwise. */
 @Composable
 private fun Avatar(pubkey: String, profile: ProfileRecord?, size: Dp = ACTIVITY_ICON) {
-    Box(Modifier.size(size).clip(CircleShape).background(ZapSurface3)) {
+    Box(Modifier.size(size).clip(CircleShape).background(ZapTheme.colors.surface3)) {
         ProfileImage(
             pubkey = pubkey,
             pictureUrl = profile?.picture,
@@ -320,7 +316,7 @@ private fun Strong(
 ) {
     Text(
         text,
-        color = ZapText,
+        color = ZapTheme.colors.text,
         style = style.copy(fontWeight = weight),
         maxLines = maxLines,
         overflow = TextOverflow.Ellipsis,
@@ -342,16 +338,17 @@ private val AgoTimeStyle
 /** What was done, in the quieter colour: "by", "to", "on". */
 @Composable
 private fun Verb(text: String, style: TextStyle = MaterialTheme.typography.bodyMedium) {
-    Text(text, color = ZapText2, style = style)
+    Text(text, color = ZapTheme.colors.text2, style = style)
 }
 
 @Composable
 private fun Sats(sats: Long) {
+    val warning = ZapTheme.colors.warning
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-        Icon(painterResource(R.drawable.ic_bolt), contentDescription = null, tint = ZapWarning, modifier = Modifier.size(14.dp))
+        Icon(painterResource(R.drawable.ic_bolt), contentDescription = null, tint = warning, modifier = Modifier.size(14.dp))
         Text(
             pluralStringResource(R.plurals.activity_sats, sats.coerceIn(0, Int.MAX_VALUE.toLong()).toInt(), compactSats(sats)),
-            color = ZapWarning,
+            color = warning,
             style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold, fontFeatureSettings = "tnum"),
             maxLines = 1,
         )

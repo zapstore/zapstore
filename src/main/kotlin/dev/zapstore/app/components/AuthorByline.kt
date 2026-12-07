@@ -26,9 +26,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.zapstore.app.R
-import dev.zapstore.app.ZapSurface3
-import dev.zapstore.app.ZapText2
-import dev.zapstore.app.ZapText3
+import dev.zapstore.app.ZapTheme
 import dev.zapstore.iolite.ProfileRecord
 import dev.zapstore.iolite.toNpub
 
@@ -43,6 +41,7 @@ fun AuthorByline(
     lead: String? = null,
     onClick: (() -> Unit)? = null,
 ) {
+    val colors = ZapTheme.colors
     Row(
         modifier = modifier
             .testTag("profile:$pubkey")
@@ -53,11 +52,11 @@ fun AuthorByline(
         if (showBy) {
             Text(
                 text = lead ?: stringResource(R.string.app_by_author, ""),
-                color = ZapText2,
+                color = colors.text2,
                 style = MaterialTheme.typography.bodySmall,
             )
         }
-        Box(Modifier.size(16.dp).clip(CircleShape).background(ZapSurface3)) {
+        Box(Modifier.size(16.dp).clip(CircleShape).background(colors.surface3)) {
             ProfileImage(
                 pubkey = pubkey,
                 pictureUrl = profile?.picture,
@@ -70,7 +69,7 @@ fun AuthorByline(
         val style = MaterialTheme.typography.bodySmall
         Text(
             text = name,
-            color = ZapText2,
+            color = colors.text2,
             style = style.copy(fontWeight = FontWeight.SemiBold),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
@@ -93,7 +92,7 @@ fun UnverifiedMark(onClick: () -> Unit, modifier: Modifier = Modifier, size: Dp 
             .semantics { contentDescription = label }
             .testTag("unverifiedAuthor"),
     ) {
-        Image(painterResource(R.drawable.ic_unverified), contentDescription = null, modifier = Modifier.size(size))
+        Icon(painterResource(R.drawable.ic_unverified), contentDescription = null, tint = ZapTheme.colors.warning, modifier = Modifier.size(size))
     }
 }
 
@@ -111,7 +110,7 @@ fun InfoMark(onClick: () -> Unit, modifier: Modifier = Modifier, size: Dp = 16.d
             .semantics { contentDescription = label }
             .testTag("indexedAuthor"),
     ) {
-        Icon(painterResource(R.drawable.ic_info), contentDescription = null, tint = ZapText3, modifier = Modifier.size(size + 2.dp))
+        Icon(painterResource(R.drawable.ic_info), contentDescription = null, tint = ZapTheme.colors.text3, modifier = Modifier.size(size + 2.dp))
     }
 }
 

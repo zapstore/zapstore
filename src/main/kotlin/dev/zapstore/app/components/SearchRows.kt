@@ -24,9 +24,7 @@ import androidx.compose.ui.unit.dp
 import dev.zapstore.app.R
 import dev.zapstore.app.ZapRadius
 import dev.zapstore.app.ZapSpacing
-import dev.zapstore.app.ZapSurface3
-import dev.zapstore.app.ZapText
-import dev.zapstore.app.ZapText2
+import dev.zapstore.app.ZapTheme
 import dev.zapstore.iolite.AppRecord
 import dev.zapstore.iolite.ProfileRecord
 import dev.zapstore.iolite.StackRecord
@@ -66,7 +64,7 @@ fun DeveloperResultRow(
         onClick = onClick,
         modifier = modifier,
         leading = {
-            Box(Modifier.size(avatarSize).clip(CircleShape).background(ZapSurface3)) {
+            Box(Modifier.size(avatarSize).clip(CircleShape).background(ZapTheme.colors.surface3)) {
                 ProfileImage(
                     pubkey = pubkey,
                     pictureUrl = profile?.picture,
@@ -99,11 +97,11 @@ private fun ResultRow(
     ) {
         leading()
         Column(Modifier.weight(1f)) {
-            Text(title, color = ZapText, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(title, color = ZapTheme.colors.text, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
             if (supporting != null) {
                 Text(
                     supporting,
-                    color = ZapText2,
+                    color = ZapTheme.colors.text2,
                     style = MaterialTheme.typography.bodyMedium,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,

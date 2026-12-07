@@ -19,6 +19,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -33,19 +34,21 @@ import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChanged
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.window.DialogWindowProvider
+import androidx.core.view.WindowCompat
 import coil3.compose.AsyncImage
 import coil3.compose.LocalPlatformContext
 import coil3.memory.MemoryCache
 import coil3.request.ImageRequest
 import dev.zapstore.app.CdnImageVariant
 import dev.zapstore.app.R
-import dev.zapstore.app.ZapText3
 import dev.zapstore.app.cdnImageUrl
 
 private const val MAX_ZOOM = 5f
@@ -77,6 +80,14 @@ internal fun ScreenshotCarousel(screenshots: List<String>, initialPage: Int, app
         onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
     ) {
+        val view = LocalView.current
+        SideEffect {
+            val window = (view.parent as? DialogWindowProvider)?.window ?: return@SideEffect
+            WindowCompat.getInsetsController(window, view).apply {
+                isAppearanceLightStatusBars = false
+                isAppearanceLightNavigationBars = false
+            }
+        }
         val pagerState = rememberPagerState(
             initialPage = initialPage.coerceIn(0, screenshots.lastIndex),
             pageCount = { screenshots.size },
@@ -112,7 +123,7 @@ internal fun ScreenshotCarousel(screenshots: List<String>, initialPage: Int, app
             }
             Text(
                 "${pagerState.currentPage + 1}/${screenshots.size}",
-                color = ZapText3,
+                color = Color.White.copy(alpha = 0.7f),
                 style = MaterialTheme.typography.labelMedium,
                 modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 18.dp),
             )

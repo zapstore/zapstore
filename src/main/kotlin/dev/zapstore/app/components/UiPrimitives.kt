@@ -1,15 +1,9 @@
 package dev.zapstore.app.components
 
-import dev.zapstore.app.ZapAction
-import dev.zapstore.app.ZapActionText
-import dev.zapstore.app.ZapLine
 import dev.zapstore.app.ZapRadius
 import dev.zapstore.app.ZapSize
 import dev.zapstore.app.ZapSpacing
-import dev.zapstore.app.ZapSurface1
-import dev.zapstore.app.ZapText
-import dev.zapstore.app.ZapText2
-import dev.zapstore.app.ZapText3
+import dev.zapstore.app.ZapTheme
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -65,7 +59,7 @@ fun SectionLabel(
 ) {
     Text(
         text = value.uppercase(),
-        color = ZapText3,
+        color = ZapTheme.colors.text3,
         style = MaterialTheme.typography.labelSmall,
         modifier = modifier,
     )
@@ -78,7 +72,7 @@ fun StatusText(
 ) {
     Text(
         text = value,
-        color = ZapText2,
+        color = ZapTheme.colors.text2,
         style = MaterialTheme.typography.labelMedium,
         modifier = modifier,
     )
@@ -92,7 +86,7 @@ fun StatusText(
 fun EvidenceText(
     value: String,
     modifier: Modifier = Modifier,
-    color: Color = ZapText,
+    color: Color = ZapTheme.colors.text,
 ) {
     Text(
         text = value,
@@ -116,10 +110,11 @@ fun ZapSearchField(
     leadingIcon: @Composable () -> Unit = {},
     trailingIcon: (@Composable () -> Unit)? = null,
 ) {
+    val colors = ZapTheme.colors
     val interactionSource = remember { MutableInteractionSource() }
     val keyboardController = LocalSoftwareKeyboardController.current
     val shape = RoundedCornerShape(ZapRadius.control)
-    val textStyle = MaterialTheme.typography.bodyMedium.copy(color = ZapText)
+    val textStyle = MaterialTheme.typography.bodyMedium.copy(color = colors.text)
 
     BasicTextField(
         value = value,
@@ -127,11 +122,11 @@ fun ZapSearchField(
         modifier = modifier
             .height(ZapSize.control)
             .clip(shape)
-            .background(ZapSurface1, shape)
-            .border(1.dp, ZapLine, shape),
+            .background(colors.surface1, shape)
+            .border(1.dp, colors.line, shape),
         singleLine = true,
         textStyle = textStyle,
-        cursorBrush = SolidColor(ZapActionText),
+        cursorBrush = SolidColor(colors.actionText),
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
         keyboardActions = KeyboardActions(onSearch = {
             onSearch()
@@ -149,7 +144,7 @@ fun ZapSearchField(
                 leadingIcon()
                 Box(modifier = Modifier.weight(1f)) {
                     if (value.isEmpty()) {
-                        Text(text = placeholder, style = textStyle, color = ZapText3, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(text = placeholder, style = textStyle, color = colors.text3, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                     innerTextField()
                 }
@@ -169,7 +164,7 @@ fun LoadingIndicator(
     ) {
         CircularProgressIndicator(
             modifier = Modifier.size(18.dp),
-            color = ZapAction,
+            color = ZapTheme.colors.action,
             strokeWidth = 2.dp,
         )
     }
