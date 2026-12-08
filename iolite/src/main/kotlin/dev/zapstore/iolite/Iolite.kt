@@ -778,15 +778,28 @@ class Iolite private constructor(
     }
 
     /**
-     * Replaces one of [signer]'s public stacks with [apps] as `a` tags. Its description, content,
-     * and tags this client does not model are kept. A stack with no apps is hidden by every client.
+     * Replaces one of [signer]'s public stacks with [apps] as `a` tags. When [description] is null, any
+     * stored description is kept; when non-null, a non-blank trimmed value writes a `description` tag
+     * and a blank value clears it. Content and tags this client does not model are kept. A stack with
+     * no apps is hidden by every client.
      */
-    suspend fun setStack(signer: Signer, identifier: String, name: String, apps: List<AppCoordinate>): Event {
+    suspend fun setStack(
+        signer: Signer,
+        identifier: String,
+        name: String,
+        apps: List<AppCoordinate>,
+        description: String? = null,
+    ): Event {
         val (stored, content) = store.storedStack(signer.publicKey, identifier) ?: (emptyList<List<String>>() to "")
+        val descriptionTag = when {
+            description == null -> stored.firstOrNull { it.firstOrNull() == "description" }
+            description.isBlank() -> null
+            else -> listOf("description", description.trim())
+        }
         val tags = buildList {
             add(listOf("d", identifier))
             add(listOf("name", name))
-            stored.firstOrNull { it.firstOrNull() == "description" }?.let(::add)
+            descriptionTag?.let(::add)
             apps.distinct().forEach { add(listOf("a", it.toString())) }
             device.platforms.forEach { add(listOf("f", it)) }
             addAll(EventRows.leftoverTags(stored, EventRows.STACK_MODELED_TAGS))

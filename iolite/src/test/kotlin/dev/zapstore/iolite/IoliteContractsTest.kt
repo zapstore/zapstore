@@ -161,6 +161,22 @@ class IoliteContractsTest {
     }
 
     @Test
+    fun setStackWritesUpdatesAndClearsDescription() = runBlocking {
+        val user = LocalSigner(ByteArray(32) { 8 })
+        withIolite(signer = LocalSigner(SECRET)) { iolite ->
+            val apps = listOf(AppCoordinate("aa", "org.one"))
+            val created = iolite.setStack(user, "privacy", "Privacy", apps, description = "  Tools I trust  ")
+            assertEquals("Tools I trust", created.tagValue("description"))
+
+            val updated = iolite.setStack(user, "privacy", "Privacy", apps, description = "Updated summary")
+            assertEquals("Updated summary", updated.tagValue("description"))
+
+            val cleared = iolite.setStack(user, "privacy", "Privacy", apps, description = "   ")
+            assertNull(cleared.tagValue("description"))
+        }
+    }
+
+    @Test
     fun catalogManifestsAreNotStoredAsPreferences() = runBlocking {
         val signer = LocalSigner(SECRET)
         withIolite(signer = signer) { iolite ->
