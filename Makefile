@@ -15,7 +15,7 @@ GRADLE_ARGS := -PCATALOG_RELAY="$(CATALOG_RELAY)" \
 	$(if $(CATALOG_BUNDLE),-PcatalogBundle="$(abspath $(CATALOG_BUNDLE))")
 
 .DEFAULT_GOAL := help
-.PHONY: help build install run reload watch refresh reverse link-adb test-install vendor
+.PHONY: help build install run reload watch refresh reverse link-adb test-install release release-check vendor
 
 help: ## List targets
 	@awk 'BEGIN { FS = ":.*## " } /^[a-zA-Z0-9_.-]+:.*## / { printf "  %-20s %s\n", $$1, $$2 }' $(MAKEFILE_LIST)
@@ -103,6 +103,14 @@ link-adb:
 # device: it uninstalls and reinstalls one catalog app, so the catalog needs it (see InstallCatalogTest).
 test-install: link-adb reverse ## Install a catalog app through the system installer (device test)
 	$(GRADLE) connectedDebugAndroidTest -PinstallTests $(GRADLE_ARGS)
+
+# --- Release ------------------------------------------------------------------------------------
+
+release: ## Cut a release: sign, copy to /downloads, GitHub release, zsp publish
+	tools/release/release.sh
+
+release-check: ## Check the tree is ready for release; builds and publishes nothing
+	tools/release/release.sh --check
 
 # --- Native library -----------------------------------------------------------------------------
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Build one unsigned release APK. This is the whole recipe: infra/misc/cut-mobile-release.sh signs what it builds
+# Build one unsigned release APK. This is the whole recipe: tools/release/release.sh signs what it builds
 # and tools/release/verify.sh rebuilds it, so a verifier gets the same bytes.
 #
 #   tools/release/build-apk.sh bundle|update [OUT_FILE]
@@ -13,7 +13,7 @@
 #   CATALOG_RELAY      default wss://relay.zapstore.dev
 #   CATALOG_PUBKEY     empty means the default for that relay
 #   CATALOG_BUNDLE_URL fetch the pinned bundle from here (https or file:) instead of the pinned URL; its
-#                      sha256 must still match. Default: build/release/<name>, where cut-mobile-release.sh saved it
+#                      sha256 must still match. Default: build/release/<name>, where release.sh saved it
 #   ALLOW_DIRTY=1      build with uncommitted changes
 set -euo pipefail
 
@@ -48,8 +48,8 @@ args=(-PCATALOG_RELAY="${CATALOG_RELAY:-wss://relay.zapstore.dev}" -PcatalogBund
 [ -z "${CATALOG_PUBKEY:-}" ] || args+=(-PCATALOG_PUBKEY="$CATALOG_PUBKEY")
 [ -z "${CATALOG_BUNDLE_URL:-}" ] || args+=(-PcatalogBundleUrl="$CATALOG_BUNDLE_URL")
 if [ "$mode" = pinned ]; then
-	[ -n "$(prop catalogPinSha256)" ] || die "gradle.properties has no catalogPinSha256; cut-mobile-release.sh writes it"
-	# Before the release is published the pinned URL is not live; cut-mobile-release.sh saved the file.
+	[ -n "$(prop catalogPinSha256)" ] || die "gradle.properties has no catalogPinSha256; release.sh writes it"
+	# Before the release is published the pinned URL is not live; release.sh saved the file.
 	saved=build/release/$(basename "$(prop catalogPinUrl)")
 	if [ -z "${CATALOG_BUNDLE_URL:-}" ] && [ -f "$saved" ]; then
 		args+=(-PcatalogBundleUrl="file://$PWD/$saved")
