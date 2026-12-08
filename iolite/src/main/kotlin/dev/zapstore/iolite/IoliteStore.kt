@@ -346,8 +346,10 @@ class IoliteStore internal constructor(
 
     /**
      * Writes the vector and about and security for apps that already have a listing row.
-     * A missing about or security member means that note did not change, and the stored text stays.
-     * A missing vector or icon does the same. Icon and avatar bytes land on disk for Coil.
+     * A missing security, vector, or icon leaves the stored value in place. When a refreshed
+     * security member arrives without `about`, `about` is cleared (the catalog keeps the
+     * developer's listing description instead of a generated summary). Icon and avatar bytes
+     * land on disk for Coil.
      */
     private fun applyArtifacts(
         tx: Tx,
@@ -366,7 +368,8 @@ class IoliteStore internal constructor(
             } ?: return@appFiles
             // The publisher is not known yet on a full import: apps.pubkey is derived after the proofs land.
             artifact.trust?.let { trust[artifact.appId] = it }
-            artifact.about?.let { about ->
+            val nextAbout = artifact.about ?: "".takeIf { artifact.security != null }
+            nextAbout?.let { about ->
                 db.prepare("UPDATE apps SET about = ? WHERE catalog_id = ? AND app_id = ?").use { statement ->
                     statement.bindText(1, about)
                     statement.bindLong(2, catalog.id)

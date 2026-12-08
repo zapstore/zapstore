@@ -164,6 +164,28 @@ class CatalogArtifactsTest {
             assertEquals("two", kept.iconFile!!.readText())
             assertArrayEquals(vector, searchVector(store))
             assertEquals("\"offline_capable\",\"yes\",\"\"", searchFeatures(store))
+
+            store.importCatalog(
+                catalog = store.catalog(1)!!,
+                events = emptyList(),
+                deletes = emptyList(),
+                replaceAll = false,
+                toEpoch = 3,
+                device = device,
+                now = 0,
+                artifacts = CatalogArtifact(
+                    apps = listOf(
+                        AppArtifact(
+                            appId = "com.example.app",
+                            webp = null,
+                            vector = null,
+                            about = null,
+                            security = security,
+                        ),
+                    ),
+                ),
+            )
+            assertEquals("", store.apps().single().about)
         } finally {
             store.close()
         }
