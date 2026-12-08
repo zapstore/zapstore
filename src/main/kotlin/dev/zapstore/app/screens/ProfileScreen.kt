@@ -29,6 +29,7 @@ import dev.zapstore.app.MarkdownText
 import dev.zapstore.app.R
 import dev.zapstore.app.ZapSpacing
 import dev.zapstore.app.ZapTheme
+import dev.zapstore.app.components.EmptyRow
 import dev.zapstore.app.components.GroupHeader
 import dev.zapstore.app.components.LocalSocial
 import dev.zapstore.app.components.ShareButton
@@ -59,6 +60,8 @@ fun ProfileScreen(
     onShare: (() -> Unit)? = null,
     /** Starts the signed-in user's own reputation check for this person. */
     onPersonalizeTrust: () -> Unit = {},
+    /** Set on the signed-in Profile tab when Social is on: opens the new stack sheet. */
+    onCreateStack: (() -> Unit)? = null,
 ) {
     val own = onSettings != null
     val social = LocalSocial.current
@@ -153,18 +156,35 @@ fun ProfileScreen(
         }
 
         val showBookmarks = bookmarks != null && bookmarks.ids.isNotEmpty()
-        if (state.stacks.isNotEmpty() || showBookmarks) {
+        val canCreateStack = own && social && onCreateStack != null
+        if (state.stacks.isNotEmpty() || showBookmarks || canCreateStack) {
             item(key = "stacks", contentType = "stacks") {
                 Column {
-                    GroupHeader(stringResource(R.string.stacks), Modifier.padding(horizontal = ZapSpacing.space4))
-                    StacksShelf(
-                        stacks = state.stacks,
-                        apps = state.stackApps,
-                        onStackClick = onStackClick,
-                        bookmarks = bookmarks?.takeIf { showBookmarks },
-                        onBookmarksClick = onBookmarksClick,
-                        modifier = Modifier.padding(top = ZapSpacing.space2),
+                    GroupHeader(
+                        stringResource(R.string.stacks),
+                        Modifier.padding(horizontal = ZapSpacing.space4),
+                        action = if (canCreateStack) stringResource(R.string.new_stack) else null,
+                        onAction = { onCreateStack?.invoke() },
+                        actionTag = "newStack",
                     )
+                    if (state.stacks.isNotEmpty() || showBookmarks) {
+                        StacksShelf(
+                            stacks = state.stacks,
+                            apps = state.stackApps,
+                            onStackClick = onStackClick,
+                            bookmarks = bookmarks?.takeIf { showBookmarks },
+                            onBookmarksClick = onBookmarksClick,
+                            modifier = Modifier.padding(top = ZapSpacing.space2),
+                        )
+                    } else if (canCreateStack) {
+                        EmptyRow(
+                            stringResource(R.string.no_stacks_own),
+                            onClick = onCreateStack,
+                            modifier = Modifier
+                                .padding(start = ZapSpacing.space4, end = ZapSpacing.space4, top = ZapSpacing.space2)
+                                .testTag("emptyOwnStacks"),
+                        )
+                    }
                 }
             }
         }

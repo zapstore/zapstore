@@ -78,6 +78,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.semantics
@@ -108,6 +109,8 @@ import dev.zapstore.app.screens.StackDetailScreen
 import dev.zapstore.app.screens.DiagnosticsScreen
 import dev.zapstore.app.screens.DiagnosticsViewModel
 import dev.zapstore.app.screens.StackDetailViewModel
+import dev.zapstore.app.screens.StackEditorHost
+import dev.zapstore.app.screens.StackEditorViewModel
 import dev.zapstore.app.screens.StacksScreen
 import dev.zapstore.app.screens.StacksViewModel
 import dev.zapstore.app.screens.ReinstallDialog
@@ -500,12 +503,24 @@ class MainActivity : ComponentActivity() {
                 }
                 val viewModel: StacksViewModel = viewModel(factory = StacksViewModel.factory(iolite))
                 val state by viewModel.uiState.collectAsStateWithLifecycle()
+                val editor: StackEditorViewModel = viewModel(factory = StackEditorViewModel.factory(zapstore))
+                val editorState by editor.uiState.collectAsStateWithLifecycle()
+                var creatingStack by rememberSaveable { mutableStateOf(false) }
                 StacksScreen(
                     state = state,
                     onStackClick = { navController.navigate(Routes.stack(it.pubkey, it.identifier)) },
                     onProfileClick = openProfile,
                     onLoadMore = viewModel::loadMore,
+                    onCreateStack = { creatingStack = true },
                 )
+                if (creatingStack) {
+                    StackEditorHost(
+                        viewModel = editor,
+                        state = editorState,
+                        onDismiss = { creatingStack = false },
+                        onSaved = { saved -> navController.navigate(Routes.stack(saved.pubkey, saved.identifier)) },
+                    )
+                }
             }
 
             composable(Routes.UPDATES) {
@@ -614,6 +629,9 @@ class MainActivity : ComponentActivity() {
                 if (pubkey != null) {
                     val viewModel: ProfileViewModel = viewModel(key = "me:$pubkey", factory = ProfileViewModel.factory(zapstore, pubkey))
                     val state by viewModel.uiState.collectAsStateWithLifecycle()
+                    val editor: StackEditorViewModel = viewModel(factory = StackEditorViewModel.factory(zapstore))
+                    val editorState by editor.uiState.collectAsStateWithLifecycle()
+                    var creatingStack by rememberSaveable { mutableStateOf(false) }
                     ProfileScreen(
                         state = state,
                         onOpenUrl = ::openUrl,
@@ -625,7 +643,16 @@ class MainActivity : ComponentActivity() {
                         onBookmarksClick = openBookmarks,
                         onLoadMoreActivity = viewModel::loadMoreActivity,
                         onShare = { shareProfile(pubkey) },
+                        onCreateStack = if (social) ({ creatingStack = true }) else null,
                     )
+                    if (creatingStack && social) {
+                        StackEditorHost(
+                            viewModel = editor,
+                            state = editorState,
+                            onDismiss = { creatingStack = false },
+                            onSaved = { saved -> navController.navigate(Routes.stack(saved.pubkey, saved.identifier)) },
+                        )
+                    }
                 } else {
                     var resumed by remember { mutableIntStateOf(0) }
                     LifecycleResumeEffect(Unit) {
@@ -690,12 +717,15 @@ class MainActivity : ComponentActivity() {
             ) {
                 val viewModel: StackDetailViewModel = viewModel(factory = StackDetailViewModel.factory(zapstore))
                 val state by viewModel.uiState.collectAsStateWithLifecycle()
+                val editor: StackEditorViewModel = viewModel(factory = StackEditorViewModel.factory(zapstore))
+                val editorState by editor.uiState.collectAsStateWithLifecycle()
+                var editingStack by rememberSaveable { mutableStateOf(false) }
                 StackDetailScreen(
                     state = state,
                     onAppClick = openApp,
                     onProfileClick = openProfile,
                     onRemoveApp = viewModel::removeApp,
-                    onRename = viewModel::rename,
+                    onEdit = { editingStack = true },
                     onLoadMoreComments = viewModel::loadMoreComments,
                     onPostComment = viewModel::postComment,
                     onSignIn = viewModel::signIn,
@@ -704,6 +734,16 @@ class MainActivity : ComponentActivity() {
                         { shareText("${WEB_URL}stacks/${stack.pubkey.toNpub()}/${stack.identifier}", stack.name) }
                     },
                 )
+                val editingTarget = state.stack
+                if (editingStack && state.own && editingTarget != null) {
+                    StackEditorHost(
+                        viewModel = editor,
+                        state = editorState,
+                        onDismiss = { editingStack = false },
+                        existing = editingTarget,
+                        initialApps = state.apps.apps,
+                    )
+                }
             }
 
             composable(

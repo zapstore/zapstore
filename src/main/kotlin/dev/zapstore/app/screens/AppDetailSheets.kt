@@ -235,7 +235,7 @@ internal fun AddToStackSheet(
     app: AppRecord,
     state: UserStacksUi,
     onToggle: (StackRecord) -> Unit,
-    onCreate: (String) -> Unit,
+    onCreate: (name: String, description: String) -> Unit,
     onDismiss: () -> Unit,
 ) {
     ZapSheet(onDismiss) {
@@ -268,14 +268,16 @@ private fun StacksPicker(
     appId: String,
     state: UserStacksUi,
     onToggle: (StackRecord) -> Unit,
-    onCreate: (String) -> Unit,
+    onCreate: (name: String, description: String) -> Unit,
 ) {
     var naming by rememberSaveable { mutableStateOf(false) }
     var name by rememberSaveable { mutableStateOf("") }
+    var description by rememberSaveable { mutableStateOf("") }
     val creating = state.busy == UserStacksUi.NEW_STACK
     LaunchedEffect(state.created) {
         naming = false
         name = ""
+        description = ""
     }
     Column(Modifier.testTag("userStacks")) {
         state.stacks.forEach { stack ->
@@ -289,24 +291,31 @@ private fun StacksPicker(
             )
         }
         if (naming) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(ZapSpacing.space2),
-                modifier = Modifier.padding(top = ZapSpacing.space2),
+            Column(
+                verticalArrangement = Arrangement.spacedBy(ZapSpacing.space2),
+                modifier = Modifier.fillMaxWidth().padding(top = ZapSpacing.space2),
             ) {
                 ZapTextArea(
                     value = name,
-                    onValueChange = { name = it.take(MAX_STACK_NAME) },
+                    onValueChange = { name = it.take(MAX_STACK_NAME_LENGTH) },
                     placeholder = stringResource(R.string.stack_name),
                     maxLines = 1,
-                    modifier = Modifier.weight(1f).testTag("newStackName"),
+                    modifier = Modifier.fillMaxWidth().testTag("newStackName"),
+                )
+                ZapTextArea(
+                    value = description,
+                    onValueChange = { description = it.take(MAX_STACK_DESCRIPTION_LENGTH) },
+                    placeholder = stringResource(R.string.stack_description),
+                    minLines = 2,
+                    maxLines = 3,
+                    modifier = Modifier.fillMaxWidth().testTag("newStackDescription"),
                 )
                 ZapButton(
                     text = stringResource(R.string.create),
-                    onClick = { onCreate(name) },
+                    onClick = { onCreate(name, description) },
                     enabled = name.isNotBlank() && state.busy == null,
                     loading = creating,
-                    modifier = Modifier.height(ZapSize.control).testTag("createStack"),
+                    modifier = Modifier.fillMaxWidth().height(ZapSize.control).testTag("createStack"),
                 )
             }
         } else {
@@ -347,8 +356,6 @@ private fun StackPickerRow(label: String, icon: Int?, busy: Boolean, onClick: ()
         }
     }
 }
-
-private const val MAX_STACK_NAME = 64
 
 /** A question with one primary answer: title, explanation, the action full width, then Cancel. */
 @Composable

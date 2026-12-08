@@ -51,7 +51,7 @@ data class StackDetailUiState(
     val commentProfiles: Map<String, ProfileRecord> = emptyMap(),
     val commentsLoading: Boolean = true,
     val commentsCanLoadMore: Boolean = false,
-    /** The signed-in account wrote this stack, so it can remove apps and rename it. */
+    /** The signed-in account wrote this stack, so it can edit it and remove apps. */
     val own: Boolean = false,
     /** The person who published this stack. Null until their profile is stored. */
     val curator: ProfileRecord? = null,
@@ -60,12 +60,8 @@ data class StackDetailUiState(
     val social: SocialUi = SocialUi(),
 )
 
-/** A write to the account's own stack: the app id or [RENAME] in flight, the last failure, and finished renames. */
-data class StackEditUi(val busy: String? = null, val error: String? = null, val renamed: Int = 0) {
-    companion object {
-        const val RENAME = "+rename"
-    }
-}
+/** A quick app removal on the account's own stack: the app id in flight and the last failure. */
+data class StackEditUi(val busy: String? = null, val error: String? = null)
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class StackDetailViewModel(
@@ -183,12 +179,6 @@ class StackDetailViewModel(
         write(appId, stack.name, stack.apps.filter { it.appId != appId }, strings(R.string.toast_stack_removed, arrayOf(stack.name)))
     }
 
-    fun rename(name: String) {
-        val stack = uiState.value.stack ?: return
-        val title = name.trim().takeIf { it.isNotEmpty() && it != stack.name } ?: return
-        write(StackEditUi.RENAME, title, stack.apps, strings(R.string.toast_stack_renamed, arrayOf(title)))
-    }
-
     private fun write(busy: String, name: String, apps: List<AppCoordinate>, done: String) {
         val store = account ?: return
         if (edit.value.busy != null) return
@@ -203,7 +193,6 @@ class StackDetailViewModel(
                 it.copy(
                     busy = null,
                     error = result.exceptionOrNull()?.let { e -> e.message ?: strings(R.string.post_failed, emptyArray()) },
-                    renamed = if (result.isSuccess && busy == StackEditUi.RENAME) it.renamed + 1 else it.renamed,
                 )
             }
         }

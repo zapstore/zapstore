@@ -1,20 +1,5 @@
 package dev.zapstore.app.screens
 
-import dev.zapstore.app.ZapSize
-import dev.zapstore.app.components.ZapTextLink
-import dev.zapstore.app.components.ZapIconButton
-import dev.zapstore.app.components.ZapButtonStyle
-import dev.zapstore.app.components.ZapButton
-import dev.zapstore.app.ZapSpacing
-import androidx.compose.ui.Alignment
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
@@ -22,30 +7,40 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import dev.zapstore.app.components.GroupHeader
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import dev.zapstore.app.MarkdownText
 import dev.zapstore.app.R
+import dev.zapstore.app.ZapSpacing
 import dev.zapstore.app.ZapTheme
 import dev.zapstore.app.components.AuthorByline
+import dev.zapstore.app.components.GroupHeader
 import dev.zapstore.app.components.LoadingIndicator
 import dev.zapstore.app.components.LocalSocial
 import dev.zapstore.app.components.StackCard
 import dev.zapstore.app.components.StatusText
+import dev.zapstore.app.components.ZapButtonStyle
+import dev.zapstore.app.components.ZapIconButton
+import dev.zapstore.app.components.ZapTextLink
 import dev.zapstore.app.components.appList
+import dev.zapstore.app.components.shortDisplayName
 import dev.zapstore.iolite.AppRecord
 import dev.zapstore.iolite.CommentRecord
-import dev.zapstore.app.components.shortDisplayName
-import androidx.compose.foundation.lazy.items
-import androidx.compose.runtime.remember
 
 @Composable
 fun StackDetailScreen(
@@ -54,7 +49,7 @@ fun StackDetailScreen(
     modifier: Modifier = Modifier,
     onProfileClick: (String) -> Unit = {},
     onRemoveApp: (String) -> Unit = {},
-    onRename: (String) -> Unit = {},
+    onEdit: () -> Unit = {},
     onLoadMoreComments: () -> Unit = {},
     onPostComment: (text: String, parent: CommentRecord?) -> Unit = { _, _ -> },
     onSignIn: () -> Unit = {},
@@ -65,9 +60,6 @@ fun StackDetailScreen(
     val noApps = stringResource(R.string.no_stack_apps)
     val curatedBy = stringResource(R.string.curated_by)
     val removeLabel = stringResource(R.string.remove_from_stack)
-    var renaming by rememberSaveable { mutableStateOf(false) }
-    var name by rememberSaveable { mutableStateOf("") }
-    LaunchedEffect(state.edit.renamed) { renaming = false }
     var commenting by rememberSaveable { mutableStateOf(false) }
     var replyingTo by remember { mutableStateOf<CommentRecord?>(null) }
     val blocks = remember(state.threads) { feedBlocks(state.threads, emptyList()) }
@@ -112,35 +104,24 @@ fun StackDetailScreen(
                 modifier = Modifier.testTag("stack:${stack.identifier}"),
             )
         }
+        stack.description.takeIf(String::isNotBlank)?.let { description ->
+            item(key = "description") {
+                MarkdownText(
+                    value = description,
+                    color = ZapTheme.colors.text2,
+                    style = MaterialTheme.typography.bodyLarge,
+                    onOpenUrl = onOpenUrl,
+                    modifier = Modifier.testTag("stackDescription"),
+                )
+            }
+        }
         if (state.own) {
-            item(key = "rename") {
-                if (renaming) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(ZapSpacing.space2)) {
-                        ZapTextArea(
-                            value = name,
-                            onValueChange = { name = it.take(MAX_STACK_NAME_LENGTH) },
-                            placeholder = stringResource(R.string.stack_name),
-                            maxLines = 1,
-                            modifier = Modifier.weight(1f).testTag("stackName"),
-                        )
-                        ZapButton(
-                            text = stringResource(R.string.save),
-                            onClick = { onRename(name) },
-                            enabled = name.isNotBlank() && state.edit.busy == null,
-                            loading = state.edit.busy == StackEditUi.RENAME,
-                            modifier = Modifier.height(ZapSize.control).testTag("saveStackName"),
-                        )
-                    }
-                } else {
-                    ZapTextLink(
-                        stringResource(R.string.rename),
-                        {
-                            name = stack.name
-                            renaming = true
-                        },
-                        Modifier.testTag("renameStack"),
-                    )
-                }
+            item(key = "edit") {
+                ZapTextLink(
+                    stringResource(R.string.edit_stack),
+                    onEdit,
+                    Modifier.testTag("editStack"),
+                )
             }
         }
         state.edit.error?.let { item { StatusText(it, Modifier.testTag("stackEditError")) } }
@@ -232,5 +213,3 @@ fun StackDetailScreen(
         )
     }
 }
-
-private const val MAX_STACK_NAME_LENGTH = 64

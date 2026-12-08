@@ -112,10 +112,17 @@
     <string name="curated_stacks">Curated stacks</string>
     <string name="your_stacks">Your stacks</string>
     <string name="new_stack">New stack</string>
+    <string name="edit_stack">Edit stack</string>
     <string name="stack_name">Stack name</string>
+    <string name="stack_description">Description (optional)</string>
+    <string name="stack_apps_required">Add at least one app to create a stack.</string>
+    <string name="stack_search_apps">Search apps to add</string>
+    <string name="stack_no_matching_apps">No matching apps.</string>
+    <string name="stack_sign_in">Sign in to create and share app stacks.</string>
     <string name="create">Create</string>
     <string name="see_all">See all</string>
     <string name="no_stacks">No stacks yet.</string>
+    <string name="no_stacks_own">No stacks yet. Create one to share a list of apps.</string>
     <string name="stacks_empty">No stacks to show.</string>
     <string name="activity_empty">No recent activity.</string>
     <string name="bookmarks_empty">Nothing bookmarked. Bookmark an app from its page to keep it here.</string>
@@ -363,8 +370,7 @@
     <string name="toast_reply_posted">Reply posted</string>
     <string name="toast_stack_added">Added to %1$s</string>
     <string name="toast_stack_removed">Removed from %1$s</string>
-    <string name="toast_stack_renamed">Renamed to %1$s</string>
-    <string name="rename">Rename</string>
+    <string name="toast_stack_updated">Updated %1$s</string>
     <string name="save">Save</string>
     <string name="remove_from_stack">Remove from stack</string>
     <string name="toast_stack_created">Created %1$s</string>

@@ -570,23 +570,36 @@ class AppDetailViewModel(
         writeStack(stack.identifier, stack.identifier, stack.name, apps, done)
     }
 
-    /** Creates a public stack named [name] holding this app. */
-    fun createStack(name: String) {
+    /** Creates a public stack named [name] with optional [description], holding this app. */
+    fun createStack(name: String, description: String = "") {
         val app = uiState.value.app ?: return
         val title = name.trim().takeIf { it.isNotEmpty() } ?: return
         val taken = uiState.value.userStacks?.stacks.orEmpty().map(StackRecord::identifier).toSet()
-        val base = stackIdentifier(title)
-        val identifier = generateSequence(2) { it + 1 }.map { "$base-$it" }.let { sequenceOf(base) + it }.first { it !in taken }
-        writeStack(UserStacksUi.NEW_STACK, identifier, title, listOf(AppCoordinate(app.eventPubkey, app.appId)), appContext.getString(R.string.toast_stack_created, title))
+        val identifier = uniqueStackIdentifier(title, taken)
+        writeStack(
+            busy = UserStacksUi.NEW_STACK,
+            identifier = identifier,
+            name = title,
+            apps = listOf(AppCoordinate(app.eventPubkey, app.appId)),
+            done = appContext.getString(R.string.toast_stack_created, title),
+            description = description,
+        )
     }
 
-    private fun writeStack(busy: String, identifier: String, name: String, apps: List<AppCoordinate>, done: String) {
+    private fun writeStack(
+        busy: String,
+        identifier: String,
+        name: String,
+        apps: List<AppCoordinate>,
+        done: String,
+        description: String? = null,
+    ) {
         if (stackWrite.value.busy != null) return
         stackWrite.update { it.copy(busy = busy, error = null) }
         viewModelScope.launch {
             val result = runCatching {
                 val signer = appContext.account.signer() ?: error(appContext.getString(R.string.sign_in_first))
-                iolite.setStack(signer, identifier, name, apps)
+                iolite.setStack(signer, identifier, name, apps, description = description)
             }
             if (result.isSuccess) Toasts.show(done)
             stackWrite.update {
@@ -798,11 +811,6 @@ internal data class SocialReach(
         )
     }
 }
-
-/** Lowercase letters and digits joined by `-`, at most 48 characters. */
-internal fun stackIdentifier(name: String): String =
-    name.lowercase().split(Regex("[^\\p{L}\\p{N}]+")).filter { it.isNotEmpty() }.joinToString("-").take(48).trimEnd('-')
-        .ifEmpty { "stack" }
 
 private fun topZappers(zaps: List<ZapRecord>): List<Zapper> =
     zaps.groupBy(ZapRecord::pubkey)

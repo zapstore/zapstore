@@ -107,7 +107,7 @@ fun AppDetailScreen(
     onConnectWallet: (String) -> Boolean = { false },
     onPayInvoice: (String) -> Unit = {},
     onToggleStack: (StackRecord) -> Unit = {},
-    onCreateStack: (String) -> Unit = {},
+    onCreateStack: (name: String, description: String) -> Unit = { _, _ -> },
     /** The event id of a comment to scroll to once the feed lists it; the jump happens once per visit. */
     focusComment: String? = null,
 ) {

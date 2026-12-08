@@ -11,4 +11,11 @@ class StackIdentifierTest {
         assertEquals("stack", stackIdentifier("!!!"))
         assertEquals(48, stackIdentifier("a".repeat(80)).length)
     }
+
+    @Test
+    fun uniqueIdentifierAddsNumericSuffixWhenTaken() {
+        assertEquals("daily", uniqueStackIdentifier("Daily", emptySet()))
+        assertEquals("daily-2", uniqueStackIdentifier("Daily", setOf("daily")))
+        assertEquals("daily-3", uniqueStackIdentifier("Daily", setOf("daily", "daily-2")))
+    }
 }

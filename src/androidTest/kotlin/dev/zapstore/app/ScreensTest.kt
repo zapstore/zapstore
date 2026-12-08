@@ -19,6 +19,8 @@ import androidx.compose.ui.test.performTextClearance
 import dev.zapstore.app.screens.SignedOutProfile
 import dev.zapstore.app.screens.StackDetailUiState
 import dev.zapstore.app.screens.StackDetailScreen
+import dev.zapstore.app.screens.StackEditorSheet
+import dev.zapstore.app.screens.StackEditorUiState
 import dev.zapstore.app.screens.AddToStackSheet
 import dev.zapstore.app.install.InstallPlan
 import dev.zapstore.app.screens.InstallSheet
@@ -1507,7 +1509,7 @@ class ScreensTest {
     fun addToStackSheetTogglesAndCreatesStacks() {
         val app = app("dev.zap", "Zap")
         var toggled: String? = null
-        var created: String? = null
+        var created: Pair<String, String>? = null
         var stacks by mutableStateOf(UserStacksUi(
             stacks = listOf(
                 StackRecord("aa", "music", "e1", "Music", "", listOf(AppCoordinate("bb", "dev.zap")), 1),
@@ -1520,7 +1522,7 @@ class ScreensTest {
                     app = app,
                     state = stacks,
                     onToggle = { toggled = it.identifier },
-                    onCreate = { created = it },
+                    onCreate = { name, desc -> created = name to desc },
                     onDismiss = {},
                 )
             }
@@ -1529,18 +1531,19 @@ class ScreensTest {
         assertEquals("tools", toggled)
         composeRule.onNodeWithText("New stack").performClick()
         composeRule.onNodeWithTag("newStackName").performTextInput("Daily")
+        composeRule.onNodeWithTag("newStackDescription").performTextInput("Apps I use every day")
         composeRule.onNodeWithTag("createStack").assertIsEnabled().assertIsDisplayed().performClick()
-        assertEquals("Daily", created)
+        assertEquals("Daily" to "Apps I use every day", created)
         stacks = stacks.copy(created = 1)
         composeRule.onNodeWithTag("newStack").assertIsDisplayed()
         composeRule.onNodeWithTag("newStackName").assertDoesNotExist()
     }
 
     @Test
-    fun ownStackRemovesAppsAndRenames() {
+    fun ownStackShowsDescriptionRemovesAppsAndOpensEdit() {
         var removed: String? = null
-        var renamed: String? = null
-        val stack = StackRecord(AUTHOR, "music", "e1", "Music", "", listOf(AppCoordinate(AUTHOR, "dev.zap")), 1)
+        var edited = false
+        val stack = StackRecord(AUTHOR, "music", "e1", "Music", "Best audio players", listOf(AppCoordinate(AUTHOR, "dev.zap")), 1)
         val zap = app("dev.zap", "Zap")
         composeRule.setContent {
             ZapstoreTheme {
@@ -1554,23 +1557,22 @@ class ScreensTest {
                     ),
                     onAppClick = {},
                     onRemoveApp = { removed = it },
-                    onRename = { renamed = it },
+                    onEdit = { edited = true },
                 )
             }
         }
+        composeRule.onNodeWithTag("stackDescription").assertIsDisplayed()
+        composeRule.onNodeWithText("Best audio players").assertIsDisplayed()
         composeRule.onNodeWithTag("removeFromStack:dev.zap").performClick()
         assertEquals("dev.zap", removed)
-        composeRule.onNodeWithTag("renameStack").performClick()
-        composeRule.onNodeWithTag("stackName").performTextClearance()
-        composeRule.onNodeWithTag("stackName").performTextInput("Tunes")
-        composeRule.onNodeWithTag("saveStackName").performClick()
-        assertEquals("Tunes", renamed)
+        composeRule.onNodeWithTag("editStack").performClick()
+        assertTrue(edited)
     }
 
     @Test
     fun someoneElsesStackHasNoEditControls() {
         var opened: String? = null
-        val stack = StackRecord(AUTHOR, "music", "e1", "Music", "", listOf(AppCoordinate(AUTHOR, "dev.zap")), 1)
+        val stack = StackRecord(AUTHOR, "music", "e1", "Music", "Curated audio apps", listOf(AppCoordinate(AUTHOR, "dev.zap")), 1)
         val zap = app("dev.zap", "Zap")
         composeRule.setContent {
             ZapstoreTheme {
@@ -1590,10 +1592,157 @@ class ScreensTest {
         composeRule.onNodeWithText("APPS").assertDoesNotExist()
         composeRule.onNodeWithText("Curated by").assertIsDisplayed()
         composeRule.onNodeWithText("Alice").assertIsDisplayed()
+        composeRule.onNodeWithText("Curated audio apps").assertIsDisplayed()
         composeRule.onNode(hasTestTag("profile:$AUTHOR") and hasAnyAncestor(hasTestTag("stack:music"))).performClick()
         assertEquals(AUTHOR, opened)
         composeRule.onNodeWithTag("removeFromStack:dev.zap").assertDoesNotExist()
-        composeRule.onNodeWithTag("renameStack").assertDoesNotExist()
+        composeRule.onNodeWithTag("editStack").assertDoesNotExist()
+    }
+
+    @Test
+    fun stacksScreenOffersNewStackButton() {
+        var creating = false
+        composeRule.setContent {
+            ZapstoreTheme {
+                StacksScreen(
+                    state = StacksUiState(loading = false),
+                    onStackClick = {},
+                    onCreateStack = { creating = true },
+                )
+            }
+        }
+        composeRule.onNodeWithTag("newStack").assertIsDisplayed().performClick()
+        assertTrue(creating)
+    }
+
+    @Test
+    fun ownProfileOffersNewStackEvenWhenEmpty() {
+        var creating = false
+        composeRule.setContent {
+            ZapstoreTheme {
+                ProfileScreen(
+                    state = ProfileUiState(pubkey = AUTHOR, activityLoading = false),
+                    onOpenUrl = {},
+                    onAppClick = {},
+                    onSettings = {},
+                    onCreateStack = { creating = true },
+                )
+            }
+        }
+        composeRule.onNodeWithTag("newStack").assertIsDisplayed().performClick()
+        assertTrue(creating)
+        composeRule.onNodeWithTag("emptyOwnStacks").assertIsDisplayed()
+    }
+
+    @Test
+    fun stackEditorCreatesStackWithNameDescriptionAndPickedApps() {
+        val signal = app("org.thoughtcrime.securesms", "Signal")
+        var editorState by mutableStateOf(StackEditorUiState(signedIn = true))
+        var open by mutableStateOf(true)
+        var submitted: Triple<String, String, List<AppCoordinate>>? = null
+        composeRule.setContent {
+            ZapstoreTheme {
+                if (open) {
+                    StackEditorSheet(
+                        state = editorState,
+                        onSearchQueryChanged = { query ->
+                            editorState = editorState.copy(
+                                searchQuery = query,
+                                searchResults = if (query.isBlank()) emptyList() else listOf(signal),
+                            )
+                        },
+                        onSignIn = {},
+                        onSubmit = { name, desc, apps ->
+                            submitted = Triple(name, desc, apps)
+                            open = false
+                        },
+                        onDismiss = { open = false },
+                    )
+                }
+            }
+        }
+        composeRule.onNodeWithTag("stackEditorSubmit").assertIsNotEnabled()
+        composeRule.onNodeWithTag("stackEditorName").performTextInput("Privacy")
+        composeRule.onNodeWithTag("stackEditorDescription").performTextInput("Private messengers")
+        composeRule.onNodeWithTag("stackEditorSubmit").assertIsNotEnabled()
+        composeRule.onNodeWithTag("stackEditorAppSearch").performTextInput("sig")
+        composeRule.onNodeWithTag("stackEditorResult:${signal.appId}").performClick()
+        composeRule.onNodeWithTag("stackEditorSelected:${signal.appId}").assertIsDisplayed()
+        composeRule.onNodeWithTag("stackEditorSubmit").performScrollTo().assertIsEnabled().performClick()
+        composeRule.waitForIdle()
+        assertEquals(
+            Triple("Privacy", "Private messengers", listOf(AppCoordinate(signal.eventPubkey, signal.appId))),
+            submitted,
+        )
+    }
+
+    @Test
+    fun stackEditorEditsExistingStackAndPreservesUnlistedCoordinates() {
+        val zap = app("dev.zap", "Zap")
+        val unlisted = AppCoordinate("cc".repeat(32), "org.other.catalog")
+        val stack = StackRecord(
+            pubkey = AUTHOR,
+            identifier = "daily",
+            eventId = "e1",
+            name = "Daily",
+            description = "Old note",
+            apps = listOf(AppCoordinate(zap.eventPubkey, zap.appId), unlisted),
+            updatedAt = 1,
+        )
+        var open by mutableStateOf(true)
+        var submitted: Triple<String, String, List<AppCoordinate>>? = null
+        composeRule.setContent {
+            ZapstoreTheme {
+                if (open) {
+                    StackEditorSheet(
+                        state = StackEditorUiState(signedIn = true),
+                        onSearchQueryChanged = {},
+                        onSignIn = {},
+                        onSubmit = { name, desc, apps ->
+                            submitted = Triple(name, desc, apps)
+                            open = false
+                        },
+                        onDismiss = { open = false },
+                        existing = stack,
+                        initialApps = listOf(zap),
+                    )
+                }
+            }
+        }
+        composeRule.onNodeWithTag("stackEditorDescription").performTextClearance()
+        composeRule.onNodeWithTag("stackEditorDescription").performTextInput("Updated note")
+        composeRule.onNodeWithTag("stackEditorSubmit").performScrollTo().assertIsEnabled().performClick()
+        composeRule.waitForIdle()
+        assertEquals(
+            Triple("Daily", "Updated note", listOf(AppCoordinate(zap.eventPubkey, zap.appId), unlisted)),
+            submitted,
+        )
+    }
+
+    @Test
+    fun stackEditorPromptsSignInWhenSignedOut() {
+        var signedIn = false
+        var open by mutableStateOf(true)
+        composeRule.setContent {
+            ZapstoreTheme {
+                if (open) {
+                    StackEditorSheet(
+                        state = StackEditorUiState(signedIn = false),
+                        onSearchQueryChanged = {},
+                        onSignIn = {
+                            signedIn = true
+                            open = false
+                        },
+                        onSubmit = { _, _, _ -> },
+                        onDismiss = { open = false },
+                    )
+                }
+            }
+        }
+        composeRule.onNodeWithTag("stackSignIn").assertIsDisplayed().performClick()
+        composeRule.waitForIdle()
+        assertTrue(signedIn)
+        composeRule.onNodeWithTag("stackEditorName").assertDoesNotExist()
     }
 
     @Test
