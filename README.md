@@ -2,7 +2,7 @@
 
 [![Release](https://img.shields.io/github/v/release/zapstore/zapstore)](https://github.com/zapstore/zapstore/releases)
 [![Kotlin](https://img.shields.io/badge/Kotlin-2.4.0-7F52FF?logo=kotlin)](https://kotlinlang.org)
-[![Compose](https://img.shields.io/badge/Jetpack%20Compose-BOM%202026.05.01-4285F4?logo=jetpackcompose)](https://developer.android.com/compose)
+[![Compose](https://img.shields.io/badge/Jetpack%20Compose-BOM%202026.09.00-4285F4?logo=jetpackcompose)](https://developer.android.com/compose)
 
 Zapstore is a private, open app store for degoogled Android, built for GrapheneOS, LineageOS, and similar systems. Browsing, installing, and updating are free and need no account. The [help pages](https://zapstore.dev/help) explain how to use it.
 

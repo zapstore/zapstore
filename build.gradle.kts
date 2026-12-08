@@ -40,8 +40,8 @@ android {
         minSdk = 29
         targetSdk = 37
         // Above every Flutter 1.1.3 split (armeabi-v7a 2010, arm64-v8a 3010, x86_64 5010).
-        versionCode = 6005
-        versionName = "2.0.5"
+        versionCode = 6006
+        versionName = "2.0.6"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         // Tests marked InstallsApp change what is installed and need the network: `make test-install` runs only those.
         val installTests = providers.gradleProperty("installTests").isPresent
@@ -247,9 +247,9 @@ val stageCatalogBundle = tasks.register("stageCatalogBundle") {
             "none" -> Unit
             "pinned" -> {
                 val sha = catalogPinSha256.get()
-                check(sha.isNotEmpty()) { "gradle.properties has no catalogPinSha256; infra/misc/cut-mobile-release.sh writes it" }
+                check(sha.isNotEmpty()) { "gradle.properties has no catalogPinSha256; tools/release/release.sh writes it" }
                 val url = catalogBundleUrl.get().ifEmpty { catalogPinUrl.get() }
-                check(url.isNotEmpty()) { "gradle.properties has no catalogPinUrl; infra/misc/cut-mobile-release.sh writes it" }
+                check(url.isNotEmpty()) { "gradle.properties has no catalogPinUrl; tools/release/release.sh writes it" }
                 val cached = layout.projectDirectory.file(".tools/catalog-cache/$sha.tar.zst").asFile
                 fetchVerified(url, sha, cached)
                 cached.copyTo(target, overwrite = true)
