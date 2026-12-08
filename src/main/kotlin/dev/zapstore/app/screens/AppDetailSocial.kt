@@ -17,6 +17,11 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.InputTransformation
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.delete
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.RadioButtonDefaults
@@ -30,6 +35,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -59,15 +65,20 @@ import dev.zapstore.app.components.ZapTextLink
 import dev.zapstore.iolite.Social
 import kotlinx.coroutines.launch
 
+/** Truncates input past [maxLength] characters, matching paste-friendly length limits. */
+internal fun maxLengthInput(maxLength: Int): InputTransformation = InputTransformation {
+    if (length > maxLength) delete(maxLength, length)
+}
+
 @Composable
 internal fun ZapTextArea(
-    value: String,
-    onValueChange: (String) -> Unit,
+    state: TextFieldState,
     placeholder: String,
     modifier: Modifier = Modifier,
     maxLines: Int = 4,
     keyboardType: KeyboardType = KeyboardType.Text,
     minLines: Int = 1,
+    inputTransformation: InputTransformation? = null,
     /** Takes focus, and so opens the keyboard, when it first shows. */
     autofocus: Boolean = false,
 ) {
@@ -79,12 +90,11 @@ internal fun ZapTextArea(
     if (autofocus) LaunchedEffect(settled) { if (settled) focus.requestFocus() }
     val style = MaterialTheme.typography.bodyMedium.copy(color = colors.text)
     BasicTextField(
-        value = value,
-        onValueChange = onValueChange,
+        state = state,
         textStyle = style,
-        minLines = minLines,
-        maxLines = maxLines,
-        singleLine = maxLines == 1,
+        lineLimits = if (maxLines == 1) TextFieldLineLimits.SingleLine
+        else TextFieldLineLimits.MultiLine(minHeightInLines = minLines, maxHeightInLines = maxLines),
+        inputTransformation = inputTransformation,
         cursorBrush = SolidColor(colors.actionText),
         keyboardOptions = KeyboardOptions(
             capitalization = if (keyboardType == KeyboardType.Text) KeyboardCapitalization.Sentences else KeyboardCapitalization.None,
@@ -95,9 +105,9 @@ internal fun ZapTextArea(
             .heightIn(min = ZapSize.control)
             .background(colors.surface1, shape)
             .border(1.dp, colors.line, shape),
-        decorationBox = { inner ->
+        decorator = { inner ->
             Box(Modifier.padding(horizontal = ZapSpacing.space3, vertical = 11.dp)) {
-                if (value.isEmpty()) Text(placeholder, style = style, color = colors.text3)
+                if (state.text.isEmpty()) Text(placeholder, style = style, color = colors.text3)
                 inner()
             }
         },
@@ -118,7 +128,7 @@ internal fun ReportSheet(
 ) {
     val colors = ZapTheme.colors
     var type by rememberSaveable { mutableStateOf(Social.reportTypes.first()) }
-    var note by rememberSaveable { mutableStateOf("") }
+    val note = rememberTextFieldState()
     ZapSheet(onDismiss) {
         Column(
             verticalArrangement = Arrangement.spacedBy(ZapSpacing.space3),
@@ -166,11 +176,11 @@ internal fun ReportSheet(
                             }
                         }
                     }
-                    ZapTextArea(note, { note = it }, stringResource(R.string.report_note), Modifier.fillMaxWidth().testTag("reportNote"))
+                    ZapTextArea(note, stringResource(R.string.report_note), Modifier.fillMaxWidth().testTag("reportNote"))
                     social.error?.let { StatusText(it) }
                     ZapButton(
                         text = stringResource(R.string.report_send),
-                        onClick = { onSend(type, note) },
+                        onClick = { onSend(type, note.text.toString()) },
                         style = ZapButtonStyle.Danger,
                         loading = social.posting,
                         enabled = !social.posting,
@@ -202,16 +212,21 @@ internal fun ZapAppSheet(
     onPayInvoice: (String) -> Unit = {},
 ) {
     var sats by rememberSaveable(initialSats) { mutableLongStateOf(initialSats) }
-    var note by rememberSaveable { mutableStateOf("") }
+    val note = rememberTextFieldState()
     var customAmount by rememberSaveable { mutableStateOf(false) }
-    var customText by rememberSaveable { mutableStateOf("") }
+    val customText = rememberTextFieldState()
     var askSignIn by rememberSaveable { mutableStateOf(false) }
     var pastingWallet by rememberSaveable { mutableStateOf(false) }
-    var walletText by rememberSaveable { mutableStateOf("") }
+    val walletText = rememberTextFieldState()
     var walletError by remember { mutableStateOf<String?>(null) }
     val invalidWallet = stringResource(R.string.wallet_invalid)
     val clipboard = LocalClipboard.current
     val scope = rememberCoroutineScope()
+    LaunchedEffect(customText) {
+        snapshotFlow { customText.text.toString() }.collect { digits ->
+            digits.toLongOrNull()?.let { sats = it }
+        }
+    }
     LaunchedEffect(social.signedIn) { if (social.signedIn) askSignIn = false }
     LaunchedEffect(social.walletConnected) { if (social.walletConnected) pastingWallet = false }
     val colors = ZapTheme.colors
@@ -261,8 +276,7 @@ internal fun ZapAppSheet(
                     if (pastingWallet) {
                         Text(stringResource(R.string.wallet_paste_body), color = colors.text2, style = MaterialTheme.typography.bodyMedium)
                         ZapTextArea(
-                            value = walletText,
-                            onValueChange = { walletText = it },
+                            state = walletText,
                             placeholder = "nostr+walletconnect://…",
                             maxLines = 3,
                             modifier = Modifier.fillMaxWidth().testTag("walletPasteField"),
@@ -271,7 +285,7 @@ internal fun ZapAppSheet(
                         ZapButton(
                             text = stringResource(R.string.zap_open_wallet),
                             onClick = {
-                                if (onConnectWallet(walletText)) pastingWallet = false
+                                if (onConnectWallet(walletText.text.toString())) pastingWallet = false
                                 else walletError = invalidWallet
                             },
                             modifier = Modifier.fillMaxWidth().testTag("walletPasteSubmit"),
@@ -326,23 +340,22 @@ internal fun ZapAppSheet(
                     }
                     if (customAmount) {
                         ZapTextArea(
-                            value = customText,
-                            onValueChange = { input ->
-                                val digits = input.filter(Char::isDigit)
-                                customText = digits
-                                digits.toLongOrNull()?.let { sats = it }
-                            },
+                            state = customText,
                             placeholder = stringResource(R.string.zap_custom_placeholder),
                             maxLines = 1,
                             keyboardType = KeyboardType.Number,
+                            inputTransformation = InputTransformation {
+                                val digits = asCharSequence().filter(Char::isDigit)
+                                if (digits.length != length) replace(0, length, digits)
+                            },
                             modifier = Modifier.fillMaxWidth().testTag("zapCustomAmount"),
                         )
                     }
-                    ZapTextArea(note, { note = it }, stringResource(R.string.zap_note), Modifier.fillMaxWidth().testTag("zapNote"))
+                    ZapTextArea(note, stringResource(R.string.zap_note), Modifier.fillMaxWidth().testTag("zapNote"))
                     social.zapError?.let { StatusText(it, Modifier.testTag("zapError")) }
                     ZapButton(
                         text = stringResource(R.string.zap_send, compactSats(sats)),
-                        onClick = { onZap(sats, note) },
+                        onClick = { onZap(sats, note.text.toString()) },
                         loading = social.zapping,
                         enabled = !social.zapping && sats > 0,
                         icon = R.drawable.ic_bolt,

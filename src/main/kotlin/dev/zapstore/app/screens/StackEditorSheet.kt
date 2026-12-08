@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -67,8 +68,8 @@ internal fun StackEditorSheet(
     val colors = ZapTheme.colors
     val editing = existing != null
     val key = existing?.identifier ?: ""
-    var name by rememberSaveable(key) { mutableStateOf(existing?.name.orEmpty()) }
-    var description by rememberSaveable(key) { mutableStateOf(existing?.description.orEmpty()) }
+    val name = rememberSaveable(key, saver = TextFieldState.Saver) { TextFieldState(existing?.name.orEmpty()) }
+    val description = rememberSaveable(key, saver = TextFieldState.Saver) { TextFieldState(existing?.description.orEmpty()) }
     val selectedApps = remember(key) { mutableStateListOf<AppRecord>().apply { addAll(initialApps) } }
     // Keep coordinates for apps not in the local catalog so editing a stack never silently drops them.
     val unlistedApps = remember(key, existing, initialApps) {
@@ -108,18 +109,18 @@ internal fun StackEditorSheet(
                 Text(stringResource(R.string.stacks_are_public), color = colors.text2, style = MaterialTheme.typography.bodyMedium)
             }
             ZapTextArea(
-                value = name,
-                onValueChange = { name = it.take(MAX_STACK_NAME_LENGTH) },
+                state = name,
                 placeholder = stringResource(R.string.stack_name),
                 maxLines = 1,
+                inputTransformation = maxLengthInput(MAX_STACK_NAME_LENGTH),
                 modifier = Modifier.fillMaxWidth().testTag("stackEditorName"),
             )
             ZapTextArea(
-                value = description,
-                onValueChange = { description = it.take(MAX_STACK_DESCRIPTION_LENGTH) },
+                state = description,
                 placeholder = stringResource(R.string.stack_description),
                 minLines = 2,
                 maxLines = 4,
+                inputTransformation = maxLengthInput(MAX_STACK_DESCRIPTION_LENGTH),
                 modifier = Modifier.fillMaxWidth().testTag("stackEditorDescription"),
             )
 
@@ -206,9 +207,9 @@ internal fun StackEditorSheet(
                 onClick = {
                     val coords = (selectedApps.map { AppCoordinate(it.eventPubkey, it.appId) } + unlistedApps)
                         .distinctBy(AppCoordinate::appId)
-                    onSubmit(name, description, coords)
+                    onSubmit(name.text.toString(), description.text.toString(), coords)
                 },
-                enabled = name.isNotBlank() && hasApps && !state.saving,
+                enabled = name.text.isNotBlank() && hasApps && !state.saving,
                 loading = state.saving,
                 modifier = Modifier.fillMaxWidth().height(ZapSize.controlLarge).testTag("stackEditorSubmit"),
             )

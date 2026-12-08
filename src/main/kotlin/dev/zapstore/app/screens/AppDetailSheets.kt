@@ -16,6 +16,8 @@ import dev.zapstore.iolite.AppRecord
 import dev.zapstore.iolite.CertificateProof
 import androidx.compose.foundation.text.InlineTextContent
 import androidx.compose.foundation.text.appendInlineContent
+import androidx.compose.foundation.text.input.clearText
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.ui.text.Placeholder
 import androidx.compose.ui.text.PlaceholderVerticalAlign
 import androidx.compose.ui.unit.em
@@ -271,13 +273,13 @@ private fun StacksPicker(
     onCreate: (name: String, description: String) -> Unit,
 ) {
     var naming by rememberSaveable { mutableStateOf(false) }
-    var name by rememberSaveable { mutableStateOf("") }
-    var description by rememberSaveable { mutableStateOf("") }
+    val name = rememberTextFieldState()
+    val description = rememberTextFieldState()
     val creating = state.busy == UserStacksUi.NEW_STACK
     LaunchedEffect(state.created) {
         naming = false
-        name = ""
-        description = ""
+        name.clearText()
+        description.clearText()
     }
     Column(Modifier.testTag("userStacks")) {
         state.stacks.forEach { stack ->
@@ -296,24 +298,24 @@ private fun StacksPicker(
                 modifier = Modifier.fillMaxWidth().padding(top = ZapSpacing.space2),
             ) {
                 ZapTextArea(
-                    value = name,
-                    onValueChange = { name = it.take(MAX_STACK_NAME_LENGTH) },
+                    state = name,
                     placeholder = stringResource(R.string.stack_name),
                     maxLines = 1,
+                    inputTransformation = maxLengthInput(MAX_STACK_NAME_LENGTH),
                     modifier = Modifier.fillMaxWidth().testTag("newStackName"),
                 )
                 ZapTextArea(
-                    value = description,
-                    onValueChange = { description = it.take(MAX_STACK_DESCRIPTION_LENGTH) },
+                    state = description,
                     placeholder = stringResource(R.string.stack_description),
                     minLines = 2,
                     maxLines = 3,
+                    inputTransformation = maxLengthInput(MAX_STACK_DESCRIPTION_LENGTH),
                     modifier = Modifier.fillMaxWidth().testTag("newStackDescription"),
                 )
                 ZapButton(
                     text = stringResource(R.string.create),
-                    onClick = { onCreate(name, description) },
-                    enabled = name.isNotBlank() && state.busy == null,
+                    onClick = { onCreate(name.text.toString(), description.text.toString()) },
+                    enabled = name.text.isNotBlank() && state.busy == null,
                     loading = creating,
                     modifier = Modifier.fillMaxWidth().height(ZapSize.control).testTag("createStack"),
                 )

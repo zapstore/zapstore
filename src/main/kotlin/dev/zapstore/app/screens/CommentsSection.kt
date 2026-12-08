@@ -31,6 +31,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -211,7 +212,7 @@ internal fun CommentSheet(
     /** The release a new comment is tied to, shown beside the title; null when it is about the whole app. */
     titleVersion: String? = null,
 ) {
-    var text by rememberSaveable { mutableStateOf("") }
+    val text = rememberTextFieldState()
     val opened = remember { social.posted }
     LaunchedEffect(social.posted) { if (social.posted != opened) onDismiss() }
     ZapSheet(onDismiss) {
@@ -242,8 +243,7 @@ internal fun CommentSheet(
             preview?.let { ParentPreview(it) }
             if (social.signedIn) {
                 ZapTextArea(
-                    value = text,
-                    onValueChange = { text = it },
+                    state = text,
                     placeholder = hint,
                     minLines = 4,
                     maxLines = 4,
@@ -256,8 +256,8 @@ internal fun CommentSheet(
             }
             ZapButton(
                 text = postLabel,
-                onClick = { onPost(text) },
-                enabled = social.signedIn && text.isNotBlank() && !social.posting,
+                onClick = { onPost(text.text.toString()) },
+                enabled = social.signedIn && text.text.isNotBlank() && !social.posting,
                 loading = social.posting,
                 modifier = Modifier.fillMaxWidth().height(ZapSize.controlLarge).testTag("postComment"),
             )
