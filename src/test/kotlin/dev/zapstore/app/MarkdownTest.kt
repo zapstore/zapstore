@@ -196,6 +196,50 @@ class MarkdownTest {
         assertEquals("thanks @${npub.take(12)}…${npub.takeLast(4)}", ZapMarkdown.plain(bio))
     }
 
+    @Test
+    fun `bare image urls with known extensions become picture blocks`() {
+        val urls = listOf(
+            "https://blossom.primal.net/a3044eb4c48a59f190234af2912583fffba6e2910f472656b16a9e6538335dec.webp",
+            "https://example.com/photo.jpg",
+            "https://example.com/photo.JPEG",
+            "https://example.com/shot.png?w=800#top",
+            "https://example.com/anim.gif",
+            "https://example.com/modern.avif",
+        )
+        urls.forEach { url ->
+            assertEquals(listOf(MdBlock.Picture(url, "")), ZapMarkdown.blocks(url))
+        }
+    }
+
+    @Test
+    fun `bare image urls split out of surrounding prose in the same paragraph`() {
+        val url = "https://blossom.primal.net/shot.webp"
+        val blocks = ZapMarkdown.blocks("Look at this:\n$url\nAnd after")
+
+        assertEquals(3, blocks.size)
+        assertEquals("Look at this:", (blocks[0] as MdBlock.Prose).text.text)
+        assertEquals(MdBlock.Picture(url, ""), blocks[1])
+        assertEquals("And after", (blocks[2] as MdBlock.Prose).text.text)
+        assertEquals("Look at this:\n\nAnd after", ZapMarkdown.plain("Look at this:\n$url\nAnd after"))
+        assertEquals("", ZapMarkdown.plain(url))
+    }
+
+    @Test
+    fun `labeled image links and non-image urls remain links`() {
+        val labeled = ZapMarkdown.blocks("[screenshot](https://example.com/shot.png)")
+        assertEquals(1, labeled.size)
+        assertEquals(listOf("https://example.com/shot.png"), (labeled[0] as MdBlock.Prose).text.urls())
+
+        val nonImage = ZapMarkdown.blocks(
+            "https://example.com/page https://example.com/shot.png.html https://example.com/dl?file=a.png `https://example.com/code.png`",
+        )
+        assertEquals(1, nonImage.size)
+        assertEquals(
+            listOf("https://example.com/page", "https://example.com/shot.png.html", "https://example.com/dl?file=a.png"),
+            (nonImage[0] as MdBlock.Prose).text.urls(),
+        )
+    }
+
     private fun AnnotatedString.urls(): List<String> =
         getLinkAnnotations(0, length).mapNotNull { (it.item as? LinkAnnotation.Url)?.url }
 }

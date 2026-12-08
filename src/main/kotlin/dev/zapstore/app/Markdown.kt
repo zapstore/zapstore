@@ -109,7 +109,7 @@ sealed interface MdBlock {
 
     data class Table(val header: List<AnnotatedString>, val rows: List<List<AnnotatedString>>, val align: List<TextAlign>) : MdBlock
 
-    data class Picture(val url: String, val alt: String) : MdBlock
+    data class Picture(val url: String, val alt: String, val quote: Int = 0) : MdBlock
 
     data object Rule : MdBlock
 }
@@ -141,6 +141,8 @@ object ZapMarkdown {
     private val htmlBreak = Regex("<br\\s*/?>", RegexOption.IGNORE_CASE)
     private val htmlImage = Regex("<img\\b[^>]*\\bsrc\\s*=\\s*[\"']([^\"']+)[\"'][^>]*>", RegexOption.IGNORE_CASE)
     private val htmlAlt = Regex("\\balt\\s*=\\s*[\"']([^\"']*)[\"']", RegexOption.IGNORE_CASE)
+    /** A web URL whose path ends in a known image extension. */
+    private val imageUrl = Regex("""^https?://[^\s?#]+\.(?:jpe?g|png|gif|webp|avif)(?:[?#]\S*)?$""", RegexOption.IGNORE_CASE)
 
     /**
      * A NIP-19 token, optionally prefixed with `nostr:`, or a hashtag. The token is group 1 and the
@@ -191,6 +193,7 @@ object ZapMarkdown {
     ): AnnotatedString = buildAnnotatedString {
         var previous: MdBlock? = null
         for (block in blocks(value, onOpenUrl, mentions, codeBackground, linkColor)) {
+            if (block is MdBlock.Picture && block.alt.isBlank()) continue
             if (previous != null) {
                 val bothItems = block is MdBlock.Prose && block.marker != null && previous is MdBlock.Prose && previous.marker != null
                 append(if (bothItems) "\n" else "\n\n")
@@ -258,16 +261,45 @@ object ZapMarkdown {
         }
 
         fun paragraph(node: Paragraph, indent: Int, quote: Int, marker: String? = null) {
-            val images = generateSequence(node.firstChild) { it.next }.toList()
-            val onlyImages = images.isNotEmpty() && images.all { it is Image || it is SoftLineBreak || it is HardLineBreak || (it is TextNode && it.literal.isBlank()) }
-            if (onlyImages && marker == null) {
-                images.filterIsInstance<Image>().forEach { image ->
-                    val alt = plainText(image)
-                    if (isHttpUrl(image.destination)) out += MdBlock.Picture(image.destination, alt)
-                }
+            val children = generateSequence(node.firstChild) { it.next }.toList()
+            if (children.none { pictureOf(it, quote) != null }) {
+                out += MdBlock.Prose(inline(node), marker = marker, indent = indent, quote = quote)
                 return
             }
-            out += MdBlock.Prose(inline(node), marker = marker, indent = indent, quote = quote)
+            var nextMarker = marker
+            val segment = mutableListOf<Node>()
+            fun flush() {
+                if (segment.isEmpty()) return
+                val text = buildAnnotatedString { segment.forEach { appendInline(it, linkify = true) } }.trimWhitespace()
+                segment.clear()
+                if (text.isNotEmpty()) {
+                    out += MdBlock.Prose(text, marker = nextMarker, indent = indent, quote = quote)
+                    nextMarker = null
+                }
+            }
+            children.forEach { child ->
+                val picture = pictureOf(child, quote)
+                if (picture != null) {
+                    flush()
+                    out += picture
+                } else {
+                    segment += child
+                }
+            }
+            flush()
+        }
+
+        private fun pictureOf(node: Node, quote: Int): MdBlock.Picture? = when (node) {
+            is Image -> node.destination.trim().takeIf(::isHttpUrl)?.let { MdBlock.Picture(it, plainText(node), quote) }
+            is Link -> {
+                val url = node.destination.trim()
+                if (isHttpUrl(url) && imageUrl.matches(url) && plainText(node).trim() == url) {
+                    MdBlock.Picture(url, "", quote)
+                } else {
+                    null
+                }
+            }
+            else -> null
         }
 
         fun items(list: Node, indent: Int, quote: Int, marker: (Int, ListItem) -> String) {
@@ -340,7 +372,7 @@ object ZapMarkdown {
             htmlImage.findAll(literal).forEach { match ->
                 val url = match.groupValues[1]
                 val alt = htmlAlt.find(match.value)?.groupValues?.get(1).orEmpty()
-                if (isHttpUrl(url)) out += MdBlock.Picture(url, alt)
+                if (isHttpUrl(url)) out += MdBlock.Picture(url, alt, quote)
             }
             val text = htmlBreak.replace(literal, "\n").replace(htmlTag, "").let(::decodeEntities).trim()
             if (text.isNotEmpty()) out += MdBlock.Prose(AnnotatedString(Emoji.replace(text)), indent = indent, quote = quote)
@@ -442,6 +474,14 @@ object ZapMarkdown {
         }
     }
 
+    private fun AnnotatedString.trimWhitespace(): AnnotatedString {
+        var start = 0
+        var end = length
+        while (start < end && this[start].isWhitespace()) start++
+        while (end > start && this[end - 1].isWhitespace()) end--
+        return if (start == 0 && end == length) this else subSequence(start, end)
+    }
+
     private fun decodeEntities(text: String): String = text
         .replace("&nbsp;", " ")
         .replace("&lt;", "<")
@@ -478,7 +518,7 @@ fun MarkdownText(
         ZapMarkdown.blocks(value, onOpenUrl, mentions, colors.surface2, colors.actionText)
     }
     if (!collapsible) {
-        MarkdownBlocks(blocks, color, style, modifier)
+        MarkdownBlocks(blocks, color, style, onOpenUrl, modifier)
         return
     }
 
@@ -497,6 +537,7 @@ fun MarkdownText(
                 blocks,
                 color,
                 style,
+                onOpenUrl,
                 Modifier
                     .wrapContentHeight(Alignment.Top, unbounded = true)
                     .onSizeChanged { if (!expanded) overflows = it.height > limitPx },
@@ -536,7 +577,13 @@ fun MarkdownText(
 }
 
 @Composable
-private fun MarkdownBlocks(blocks: List<MdBlock>, color: Color, style: TextStyle, modifier: Modifier = Modifier) {
+private fun MarkdownBlocks(
+    blocks: List<MdBlock>,
+    color: Color,
+    style: TextStyle,
+    onOpenUrl: ((String) -> Unit)? = null,
+    modifier: Modifier = Modifier,
+) {
     val colors = ZapTheme.colors
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(ZapSpacing.space2)) {
         blocks.forEach { block ->
@@ -557,16 +604,18 @@ private fun MarkdownBlocks(blocks: List<MdBlock>, color: Color, style: TextStyle
                     )
                 }
                 is MdBlock.Table -> TableBlockView(block, color, style)
-                is MdBlock.Picture -> AsyncImage(
-                    model = block.url,
-                    contentDescription = block.alt.ifBlank { null },
-                    contentScale = ContentScale.Fit,
-                    alignment = Alignment.CenterStart,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(max = 240.dp)
-                        .clip(RoundedCornerShape(ZapRadius.sm)),
-                )
+                is MdBlock.Picture -> Quoted(block.quote) {
+                    AsyncImage(
+                        model = block.url,
+                        contentDescription = block.alt.ifBlank { null },
+                        contentScale = ContentScale.Fit,
+                        alignment = Alignment.CenterStart,
+                        modifier = Modifier
+                            .heightIn(max = 240.dp)
+                            .clip(RoundedCornerShape(ZapRadius.sm))
+                            .then(if (onOpenUrl != null) Modifier.clickable { onOpenUrl(block.url) } else Modifier),
+                    )
+                }
                 MdBlock.Rule -> HorizontalDivider(color = colors.line, modifier = Modifier.padding(vertical = ZapSpacing.space1))
             }
         }
