@@ -7,17 +7,25 @@ object Social {
 
     /**
      * A NIP-22 comment. A top-level comment's parent is the app; a reply's parent is [parent],
-     * which must belong to the same app.
+     * which must belong to the same app. [author] is the app's C1 proof owner: tagged in `P`,
+     * and in `p` on a top-level comment, so the developer is notified. Unclaimed apps carry no
+     * `P` or `p` tag; the catalog key is never tagged.
      */
-    fun commentTags(anchor: AppCoordinate, parent: CommentRecord? = null, version: String? = null): List<List<String>> = buildList {
+    fun commentTags(
+        anchor: AppCoordinate,
+        parent: CommentRecord? = null,
+        version: String? = null,
+        author: String? = null,
+    ): List<List<String>> = buildList {
         val root = anchor.toString()
+        val owner = author?.takeIf { it.isNotBlank() && it != anchor.pubkey }
         add(listOf("A", root))
         add(listOf("K", Kinds.App.toString()))
-        add(listOf("P", anchor.pubkey))
+        if (owner != null) add(listOf("P", owner))
         if (parent == null) {
             add(listOf("a", root))
             add(listOf("k", Kinds.App.toString()))
-            add(listOf("p", anchor.pubkey))
+            if (owner != null) add(listOf("p", owner))
         } else {
             add(listOf("e", parent.eventId))
             add(listOf("k", Kinds.Comment.toString()))

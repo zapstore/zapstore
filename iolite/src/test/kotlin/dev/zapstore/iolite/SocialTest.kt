@@ -9,13 +9,29 @@ class SocialTest {
     private val anchor = AppCoordinate(catalog, "dev.zap")
 
     @Test
-    fun topLevelCommentAddressesTheAppWithItsId() {
+    fun topLevelCommentOnUnclaimedAppDoesNotTagCatalog() {
         val tags = Social.commentTags(anchor)
         val root = "32267:$catalog:dev.zap"
         assertEquals(
             listOf(
-                listOf("A", root), listOf("K", "32267"), listOf("P", catalog),
-                listOf("a", root), listOf("k", "32267"), listOf("p", catalog),
+                listOf("A", root), listOf("K", "32267"),
+                listOf("a", root), listOf("k", "32267"),
+                listOf("i", "dev.zap"),
+            ),
+            tags,
+        )
+        assertEquals(tags, Social.commentTags(anchor, author = catalog))
+    }
+
+    @Test
+    fun topLevelCommentOnClaimedAppTagsItsAuthor() {
+        val owner = "c".repeat(64)
+        val tags = Social.commentTags(anchor, author = owner)
+        val root = "32267:$catalog:dev.zap"
+        assertEquals(
+            listOf(
+                listOf("A", root), listOf("K", "32267"), listOf("P", owner),
+                listOf("a", root), listOf("k", "32267"), listOf("p", owner),
                 listOf("i", "dev.zap"),
             ),
             tags,
@@ -24,12 +40,15 @@ class SocialTest {
 
     @Test
     fun replyNamesItsParentComment() {
+        val owner = "c".repeat(64)
         val parent = CommentRecord("e".repeat(64), "b".repeat(64), 1, "hi", "dev.zap", null, null)
-        val tags = Social.commentTags(anchor, parent)
+        val tags = Social.commentTags(anchor, parent, author = owner)
+        assertTrue(listOf("P", owner) in tags)
         assertTrue(listOf("e", "e".repeat(64)) in tags)
         assertTrue(listOf("k", "1111") in tags)
         assertTrue(listOf("p", "b".repeat(64)) in tags)
         assertTrue(listOf("A", "32267:$catalog:dev.zap") in tags)
+        assertTrue(Social.commentTags(anchor, parent).none { it.first() == "P" })
     }
 
     @Test

@@ -507,13 +507,15 @@ class AppDetailViewModel(
     /** Publishes a top-level comment, or a reply to [parent], as the signed-in account. */
     fun postComment(text: String, parent: CommentRecord? = null) {
         val content = text.trim()
-        val anchor = uiState.value.app?.catalogAnchor ?: return
+        val app = uiState.value.app ?: return
+        val anchor = app.catalogAnchor ?: return
         if (content.isEmpty() || social.value.posting) return
         social.update { it.copy(posting = true, error = null) }
         viewModelScope.launch {
             val result = runCatching {
                 val signer = appContext.account.signer() ?: error(appContext.getString(R.string.sign_in_first))
-                iolite.publish(Kinds.Comment, Social.commentTags(anchor, parent, uiState.value.app?.version), content, signer, relays = AppConfig.commentWriteRelays)
+                val tags = Social.commentTags(anchor, parent, app.version, author = app.authorPubkey)
+                iolite.publish(Kinds.Comment, tags, content, signer, relays = AppConfig.commentWriteRelays)
             }
             social.update { state ->
                 result.fold(
