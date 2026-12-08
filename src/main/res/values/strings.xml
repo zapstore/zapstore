@@ -22,9 +22,9 @@
     <string name="updates_section_manual">Manual updates</string>
     <string name="updates_section_installed">Installed</string>
     <string name="updates_section_other">Not in catalog</string>
-    <string name="updates_manual_hint">Android asks once for each of these.</string>
     <string name="updates_section_stores">Updated by other stores</string>
-    <string name="store_signed_differently">Signed differently from the catalog</string>    <string name="why_manual">Why Android asks</string>
+    <string name="store_signed_differently">Signed differently from the catalog</string>
+    <string name="why_manual">Why Android asks</string>
     <string name="manual_reason_old_android">Android %1$s asks before every update</string>
     <string name="manual_reason_old_android_body">Updates without a prompt need Android 12 or newer. On this device, Android shows a confirmation every time.</string>
     <string name="manual_reason_sideloaded">Installed from a file</string>
@@ -445,11 +445,6 @@
     <string name="installed_by_store">Updated by %1$s</string>
     <string name="uninstall_other_profiles">This removes the app from this profile. You may still need to remove it from other Android profiles.</string>
     <string name="update_all">Update all</string>
-    <string name="update_all_body">These install without another prompt.</string>
-    <plurals name="update_all_title">
-        <item quantity="one">Update %d app</item>
-        <item quantity="other">Update %d apps</item>
-    </plurals>
     <string name="about">About</string>
     <string name="version_line">Version %1$s (%2$d)</string>
     <string name="source_code">Source code</string>

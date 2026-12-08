@@ -1410,8 +1410,10 @@ class ScreensTest {
             }
         }
         composeRule.onNodeWithTag("updateAll").performClick()
+        composeRule.onNodeWithTag("updateAllConfirm").assertDoesNotExist()
         composeRule.onNodeWithTag("updateOne:dev.silent").performClick()
         composeRule.onNodeWithTag("updateAllManual").performClick()
+        composeRule.onNodeWithTag("updateAllConfirm").assertDoesNotExist()
         composeRule.onNodeWithTag("updateOne:dev.manual").performClick()
         assertEquals(listOf(UpdateGroup.Automatic, UpdateGroup.Manual), updatedAll)
         assertEquals(listOf("dev.silent", "dev.manual"), updatedOne)

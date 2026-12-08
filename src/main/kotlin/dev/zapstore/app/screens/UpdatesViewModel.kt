@@ -54,13 +54,6 @@ import kotlinx.coroutines.withContext
 /** Silent updates install without a prompt; manual ones make Android ask once each. */
 enum class UpdateGroup { Automatic, Manual }
 
-/** The Update all sheet: how many it would start, for which group. */
-data class UpdateAllUi(
-    val group: UpdateGroup = UpdateGroup.Automatic,
-    val ready: Int = 0,
-    val confirm: Boolean = false,
-)
-
 /** An installed app whose updates are ignored, and the store Android says installed it. */
 data class IgnoredApp(val app: AppRecord, val installer: String?)
 
@@ -85,7 +78,6 @@ data class UpdatesUiState(
     val ignored: List<IgnoredApp> = emptyList(),
     val profiles: Map<String, ProfileRecord> = emptyMap(),
     val loaded: Boolean = false,
-    val updateAll: UpdateAllUi = UpdateAllUi(),
     /** Names of apps Zapstore updated while the user was away; empty once the notice is dismissed. */
     val awayUpdated: List<String> = emptyList(),
     /** Installs in flight or waiting, by app id, from [dev.zapstore.app.install.Installer]. */
@@ -109,7 +101,6 @@ class UpdatesViewModel(
     private val encodeQuery: (String) -> ByteArray?,
     private val savedStateHandle: SavedStateHandle,
 ) : ViewModel() {
-    private val batch = MutableStateFlow(UpdateAllUi())
     /** Kept in the saved state, as on Home: the text and the submitted search survive leaving the tab and the process. */
     private val searchQuery = savedStateHandle.getStateFlow(SEARCH_QUERY_KEY, "")
     private val submittedQuery = savedStateHandle.getStateFlow(SUBMITTED_QUERY_KEY, "")
@@ -173,8 +164,8 @@ class UpdatesViewModel(
         catalogSync.installedApps,
         myApps,
         ignoredIds,
-        combine(batch, search, submittedQuery, zapstore.installer.tasks) { batch, search, submitted, tasks -> Quad(batch, search, submitted, tasks) },
-    ) { (status, profiles, epochs), installed, apps, ignored, (batch, search, typed, tasks) ->
+        combine(search, submittedQuery, zapstore.installer.tasks, ::Triple),
+    ) { (status, profiles, epochs), installed, apps, ignored, (search, typed, tasks) ->
         val groups = updateGroups(installed, apps, ignored.toSet(), zapstore.packageName) { update -> update.isReady() }
         val byId = apps.associateBy { it.appId }
         val installedById = installed.associateBy { it.packageId }
@@ -205,7 +196,6 @@ class UpdatesViewModel(
                 .map { OtherStoreApp(it, installerLabel(it.store) ?: it.store) },
             otherInstalled = groups.otherInstalled,
             loaded = true,
-            updateAll = batch,
             tasks = tasks,
             submittedQuery = typed,
             searchResults = search?.apps,
@@ -270,20 +260,9 @@ class UpdatesViewModel(
         }
     }
 
-    fun prepareUpdateAll(group: UpdateGroup) {
-        val ready = uiState.value.startable(group).size
-        if (ready == 0) return
-        batch.update { it.copy(group = group, ready = ready, confirm = true) }
-    }
-
-    fun dismissUpdateAll() {
-        batch.update { it.copy(confirm = false) }
-    }
-
     /** Starts every idle update in the group. Downloads run a few at a time; Android's dialogs follow one by one. */
-    fun confirmUpdateAll() {
-        val ready = uiState.value.startable(batch.value.group)
-        batch.update { it.copy(confirm = false) }
+    fun updateAll(group: UpdateGroup) {
+        val ready = uiState.value.startable(group)
         ready.forEach { zapstore.installer.install(it.app, bulk = ready.size > 1) }
     }
 
@@ -320,12 +299,13 @@ class UpdatesViewModel(
 private fun List<InstalledApp>.matching(query: String): List<InstalledApp> =
     filter { it.label.contains(query, ignoreCase = true) || it.packageId.contains(query, ignoreCase = true) }
 
-private fun UpdatesUiState.startable(group: UpdateGroup): List<AvailableUpdate> = when (group) {
+internal fun UpdatesUiState.startable(group: UpdateGroup): List<AvailableUpdate> = when (group) {
     UpdateGroup.Automatic -> updates
     UpdateGroup.Manual -> manualUpdates
-}.filter { tasks[it.app.appId]?.busy != true }
-
-private data class Quad<A, B, C, D>(val a: A, val b: B, val c: C, val d: D)
+}.filter { update ->
+    val task = tasks[update.app.appId]
+    task == null || (!task.busy && task.phase != TaskPhase.Done && !task.needsReinstall)
+}
 
 /** Ranked apps and the filters that narrowed them. */
 private class MyAppsSearch(val apps: List<AppRecord>, val facts: List<SearchFact>)

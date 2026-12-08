@@ -122,8 +122,6 @@ fun UpdatesScreen(
     onUpdateAll: (UpdateGroup) -> Unit = {},
     onUpdateOne: (AvailableUpdate) -> Unit = {},
     onDismissAwayUpdates: () -> Unit = {},
-    onConfirmUpdateAll: () -> Unit = {},
-    onDismissUpdateAll: () -> Unit = {},
     onResumeUpdates: (String) -> Unit = {},
     onIgnoreUpdates: (String) -> Unit = {},
     onPause: (String) -> Unit = {},
@@ -214,14 +212,6 @@ fun UpdatesScreen(
                 catalogEpochsItem(state.catalogEpochs)
             }
         }
-    }
-    if (state.updateAll.confirm) {
-        UpdateAllDialog(
-            ready = state.updateAll.ready,
-            group = state.updateAll.group,
-            onConfirm = onConfirmUpdateAll,
-            onDismiss = onDismissUpdateAll,
-        )
     }
 }
 
@@ -383,14 +373,13 @@ private fun LazyListScope.updatesSection(
 ) {
     val updates = state.updates
     val manual = state.manualUpdates
-    val idle = { list: List<AvailableUpdate> -> list.count { state.tasks[it.app.appId]?.busy != true } }
     if (updates.isNotEmpty() || manual.isEmpty()) {
         item(key = "sectionUpdates", contentType = "header") {
             GroupHeader(
                 stringResource(R.string.updates_section_updates),
                 Modifier.testTag("sectionUpdates"),
                 count = updates.size.takeIf { it > 0 },
-                action = stringResource(R.string.update_all).takeIf { idle(updates) > 1 },
+                action = stringResource(R.string.update_all).takeIf { state.startable(UpdateGroup.Automatic).size > 1 },
                 onAction = { onUpdateAll(UpdateGroup.Automatic) },
                 actionTag = "updateAll",
             )
@@ -416,7 +405,7 @@ private fun LazyListScope.updatesSection(
                 stringResource(R.string.updates_section_manual),
                 Modifier.testTag("sectionManual"),
                 count = manual.size,
-                action = stringResource(R.string.update_all).takeIf { idle(manual) > 1 },
+                action = stringResource(R.string.update_all).takeIf { state.startable(UpdateGroup.Manual).size > 1 },
                 onAction = { onUpdateAll(UpdateGroup.Manual) },
                 actionTag = "updateAllManual",
             )
@@ -1047,20 +1036,6 @@ private fun OtherInstalledRow(installed: InstalledApp, onUninstall: () -> Unit) 
             }
         }
     }
-}
-
-@Composable
-private fun UpdateAllDialog(ready: Int, group: UpdateGroup, onConfirm: () -> Unit, onDismiss: () -> Unit) {
-    ConfirmSheet(
-        title = pluralStringResource(R.plurals.update_all_title, ready, ready),
-        body = listOf(
-            stringResource(if (group == UpdateGroup.Automatic) R.string.update_all_body else R.string.updates_manual_hint),
-        ),
-        confirm = stringResource(R.string.update_app),
-        onConfirm = onConfirm,
-        onDismiss = onDismiss,
-        confirmTag = "updateAllConfirm",
-    )
 }
 
 private fun Map<String, ProfileRecord>.authorOf(app: AppRecord): ProfileRecord? = app.authorPubkey?.let(::get)

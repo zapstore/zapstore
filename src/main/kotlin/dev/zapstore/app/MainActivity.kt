@@ -532,7 +532,7 @@ class MainActivity : ComponentActivity() {
                     onUninstall = { requestUninstall(it.appId, it.name) },
                     onUninstallInstalled = { packageId, name -> requestUninstall(packageId, name) },
                     onUpdateAll = { group ->
-                        if (packageManager.canRequestPackageInstalls()) viewModel.prepareUpdateAll(group)
+                        if (packageManager.canRequestPackageInstalls()) viewModel.updateAll(group)
                         else openUnknownSourcesSettings()
                     },
                     onUpdateOne = { update ->
@@ -540,8 +540,6 @@ class MainActivity : ComponentActivity() {
                         else openUnknownSourcesSettings()
                     },
                     onDismissAwayUpdates = viewModel::dismissAwayUpdates,
-                    onConfirmUpdateAll = viewModel::confirmUpdateAll,
-                    onDismissUpdateAll = viewModel::dismissUpdateAll,
                     onResumeUpdates = viewModel::resumeUpdates,
                     onIgnoreUpdates = viewModel::ignoreUpdates,
                     onPause = viewModel::pause,
