@@ -1,0 +1,13 @@
+Zapstore is a private, open app store for degoogled Android, built for GrapheneOS, LineageOS, and similar systems. Browsing, installing, and updating are free and need no account.
+
+What it does:
+
+- Shows what it knows before you install: who signed the app, whether the developer claimed it, who follows that developer, and a security report covering Google services, trackers, ads, permissions, and source availability.
+- Keeps your list on the device: the catalog syncs to your phone as a signed bundle. Search, update checks, and your installed apps stay local, and nothing is reported about what you install.
+- Updates in the background on the interval you pick, installing without a prompt when Android allows it.
+- Takes any catalog: one default catalog ships, and you can remove it or add others by key.
+- Pays developers directly: zap an app from a connected Lightning wallet with no fee taken by Zapstore.
+- Optional social layer: comments, zaps, and app stacks are public, and you can turn Social off completely in Settings to use the catalog alone.
+- Built-in Tor support: switch to Tor in Settings if you do not want a direct connection.
+
+Catalog listings, stacks, releases, and publisher profiles are Nostr events, and APKs are verified by file hash and signing certificate before install. The catalog lists arm64-v8a apps only.

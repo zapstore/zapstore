@@ -1,0 +1,8 @@
+- Light theme (System default) with a Theme selector in Settings
+- Save APK in the app menu; saved apps renamed to bookmarks
+- Stack creation and editing with optional descriptions
+- Inline image URLs in comments
+- One-tap "Update all" without a confirmation sheet
+- Activity and release lists ordered by latest release time
+- Target SDK, version code, and download size checks on install
+- Fixed developer comment tags, text selection toolbar, deep links, and WebSocket reconnects
